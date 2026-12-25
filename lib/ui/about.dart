@@ -43,7 +43,7 @@ class _AboutPageState extends State<AboutPage> {
           children: [
             Text(
               l.t('appName'),
-              style: const TextStyle(fontFamily: Fonts.ruqaa, fontSize: 34, color: Ink.ink),
+              style: const TextStyle(fontFamily: Fonts.ruqaa, fontSize: 34, color: PaperInk.ink),
             ),
             const SizedBox(height: 4),
             Text(
@@ -52,13 +52,13 @@ class _AboutPageState extends State<AboutPage> {
                 fontFamily: Fonts.ui,
                 fontSize: 12.5,
                 letterSpacing: 1.2,
-                color: Ink.inkSoft,
+                color: PaperInk.inkSoft,
               ),
             ),
             const SizedBox(height: 26),
             Text(
               l.t('myName'),
-              style: const TextStyle(fontFamily: Fonts.ui, fontSize: 12.5, color: Ink.inkFaint),
+              style: const TextStyle(fontFamily: Fonts.ui, fontSize: 12.5, color: PaperInk.inkFaint),
             ),
             const SizedBox(height: 6),
             TextField(
@@ -83,7 +83,7 @@ class _AboutPageState extends State<AboutPage> {
             const Divider(height: 34),
             Text(
               l.t('language'),
-              style: const TextStyle(fontFamily: Fonts.ui, fontSize: 12.5, color: Ink.inkFaint),
+              style: const TextStyle(fontFamily: Fonts.ui, fontSize: 12.5, color: PaperInk.inkFaint),
             ),
             const SizedBox(height: 8),
             Row(
@@ -95,9 +95,9 @@ class _AboutPageState extends State<AboutPage> {
                       label: Text(ar ? l.t('arabic') : l.t('english')),
                       selected: state.l.ar == ar,
                       onSelected: (_) => state.setLanguage(ar),
-                      selectedColor: Ink.paperDeep,
-                      backgroundColor: Ink.printWhite,
-                      side: const BorderSide(color: Ink.paperEdge),
+                      selectedColor: PaperInk.paperDeep,
+                      backgroundColor: PaperInk.printWhite,
+                      side: const BorderSide(color: PaperInk.paperEdge),
                       labelStyle: const TextStyle(fontFamily: Fonts.ui, fontSize: 13),
                     ),
                   ),
@@ -106,12 +106,12 @@ class _AboutPageState extends State<AboutPage> {
             const Divider(height: 34),
             Text(
               l.t('members'),
-              style: const TextStyle(fontFamily: Fonts.ui, fontSize: 12.5, color: Ink.inkFaint),
+              style: const TextStyle(fontFamily: Fonts.ui, fontSize: 12.5, color: PaperInk.inkFaint),
             ),
             const SizedBox(height: 6),
             Text(
               state.myName ?? l.t('justMe'),
-              style: const TextStyle(fontFamily: Fonts.naskh, fontSize: 17, color: Ink.ink),
+              style: const TextStyle(fontFamily: Fonts.naskh, fontSize: 17, color: PaperInk.ink),
             ),
             const SizedBox(height: 6),
             Text(
@@ -120,7 +120,7 @@ class _AboutPageState extends State<AboutPage> {
                 fontFamily: Fonts.ui,
                 fontSize: 12.5,
                 height: 1.7,
-                color: Ink.inkSoft,
+                color: PaperInk.inkSoft,
               ),
             ),
             const Divider(height: 34),
@@ -153,7 +153,7 @@ class _AboutPageState extends State<AboutPage> {
                 style: const TextStyle(
                   fontFamily: Fonts.ui,
                   fontSize: 12.5,
-                  color: Ink.inkFaint,
+                  color: PaperInk.inkFaint,
                 ),
               ),
             ),
@@ -163,7 +163,7 @@ class _AboutPageState extends State<AboutPage> {
                 style: const TextStyle(
                   fontFamily: Fonts.ui,
                   fontSize: 13,
-                  color: Ink.ink,
+                  color: PaperInk.ink,
                 ),
               ),
             ),
