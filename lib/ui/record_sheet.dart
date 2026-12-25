@@ -149,15 +149,15 @@ class _RecordSheetState extends State<RecordSheet> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(width: 42, height: 4, color: Ink.paperEdge),
+          Container(width: 42, height: 4, color: PaperInk.paperEdge),
           const SizedBox(height: 18),
           Text(
             widget.photo == null ? l.t('albumStory') : l.t('photoStory'),
-            style: const TextStyle(fontFamily: Fonts.ruqaa, fontSize: 26, color: Ink.ink),
+            style: const TextStyle(fontFamily: Fonts.ruqaa, fontSize: 26, color: PaperInk.ink),
           ),
           const SizedBox(height: 18),
           if (_denied) ...[
-            const Icon(Icons.mic_off_rounded, color: Ink.redPen, size: 34),
+            const Icon(Icons.mic_off_rounded, color: PaperInk.redPen, size: 34),
             const SizedBox(height: 10),
             Text(
               l.t('micDenied'),
@@ -171,7 +171,7 @@ class _RecordSheetState extends State<RecordSheet> {
                 fontFamily: Fonts.ui,
                 fontSize: 13,
                 height: 1.6,
-                color: Ink.inkSoft,
+                color: PaperInk.inkSoft,
               ),
             ),
             const SizedBox(height: 14),
@@ -186,7 +186,7 @@ class _RecordSheetState extends State<RecordSheet> {
                       style: const TextStyle(
                         fontFamily: Fonts.ui,
                         fontSize: 13,
-                        color: Ink.inkFaint,
+                        color: PaperInk.inkFaint,
                       ),
                     ),
                   )
@@ -201,7 +201,7 @@ class _RecordSheetState extends State<RecordSheet> {
             style: const TextStyle(
               fontFamily: Fonts.ui,
               fontSize: 20,
-              color: Ink.ink,
+              color: PaperInk.ink,
             ),
           ),
           const SizedBox(height: 18),
@@ -212,20 +212,20 @@ class _RecordSheetState extends State<RecordSheet> {
               height: 84,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: _recording ? Ink.redPen : Colors.transparent,
-                border: Border.all(color: Ink.redPen, width: 2.2),
+                color: _recording ? PaperInk.redPen : Colors.transparent,
+                border: Border.all(color: PaperInk.redPen, width: 2.2),
               ),
               child: Icon(
                 _recording ? Icons.stop_rounded : Icons.fiber_manual_record,
                 size: 38,
-                color: _recording ? Ink.printWhite : Ink.redPen,
+                color: _recording ? PaperInk.printWhite : PaperInk.redPen,
               ),
             ),
           ),
           const SizedBox(height: 10),
           Text(
             _recording ? l.t('tapToStop') : l.t('record'),
-            style: const TextStyle(fontFamily: Fonts.ui, fontSize: 12.5, color: Ink.inkSoft),
+            style: const TextStyle(fontFamily: Fonts.ui, fontSize: 12.5, color: PaperInk.inkSoft),
           ),
           const SizedBox(height: 18),
           TextField(
@@ -263,7 +263,7 @@ class _RecordSheetState extends State<RecordSheet> {
                     onPressed: _saving ? null : _stopAndSave,
                     child: Text(
                       _saving ? l.t('saving') : l.t('save'),
-                      style: const TextStyle(color: Ink.redPen),
+                      style: const TextStyle(color: PaperInk.redPen),
                     ),
                   ),
                 ),
@@ -282,7 +282,7 @@ class _LivePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Ink.redPen
+      ..color = PaperInk.redPen
       ..strokeWidth = 2.4
       ..strokeCap = StrokeCap.round;
     final maxBars = (size.width / 5).floor();
