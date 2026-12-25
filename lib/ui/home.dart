@@ -63,7 +63,6 @@ class _HomePageState extends State<HomePage> {
     final l = LocaleScope.of(context);
     final picked = await FilePicker.pickFiles(
       type: FileType.any,
-      withData: false,
     );
     final path = picked?.files.single.path;
     if (path == null) return;
