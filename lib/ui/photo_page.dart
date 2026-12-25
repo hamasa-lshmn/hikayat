@@ -54,7 +54,7 @@ class _PhotoPageState extends State<PhotoPage> {
     final text = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Ink.paper,
+        backgroundColor: PaperInk.paper,
         title: Text(l.t('photoCaption')),
         content: TextField(
           controller: ctrl,
@@ -100,13 +100,13 @@ class _PhotoPageState extends State<PhotoPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Ink.paper,
+        backgroundColor: PaperInk.paper,
         title: Text(l.t('deletePhoto')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.t('cancel'))),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(l.t('delete'), style: const TextStyle(color: Ink.redPen)),
+            child: Text(l.t('delete'), style: const TextStyle(color: PaperInk.redPen)),
           ),
         ],
       ),
@@ -130,7 +130,7 @@ class _PhotoPageState extends State<PhotoPage> {
                   child: SizedBox(
                     width: 24,
                     height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 1.6, color: Ink.inkFaint),
+                    child: CircularProgressIndicator(strokeWidth: 1.6, color: PaperInk.inkFaint),
                   ),
                 )
               : ListView(
@@ -145,7 +145,7 @@ class _PhotoPageState extends State<PhotoPage> {
                         const Spacer(),
                         IconButton(
                           onPressed: _delete,
-                          icon: const Icon(Icons.delete_outline_rounded, color: Ink.inkFaint),
+                          icon: const Icon(Icons.delete_outline_rounded, color: PaperInk.inkFaint),
                         ),
                       ],
                     ),
@@ -154,10 +154,10 @@ class _PhotoPageState extends State<PhotoPage> {
                       child: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: Ink.printWhite,
+                          color: PaperInk.printWhite,
                           boxShadow: [
                             BoxShadow(
-                              color: Ink.ink.withValues(alpha: 0.2),
+                              color: PaperInk.ink.withValues(alpha: 0.2),
                               blurRadius: 14,
                               offset: const Offset(0, 6),
                             ),
@@ -166,7 +166,7 @@ class _PhotoPageState extends State<PhotoPage> {
                         child: AspectRatio(
                           aspectRatio: 1,
                           child: _absPath == null
-                              ? Container(color: Ink.paperDeep)
+                              ? Container(color: PaperInk.paperDeep)
                               : Image.file(File(_absPath!), fit: BoxFit.cover),
                         ),
                       ),
@@ -187,13 +187,13 @@ class _PhotoPageState extends State<PhotoPage> {
                                 fontSize: 17,
                                 height: 1.6,
                                 color: photo.caption?.isNotEmpty == true
-                                    ? Ink.ink
-                                    : Ink.inkFaint,
+                                    ? PaperInk.ink
+                                    : PaperInk.inkFaint,
                               ),
                             ),
                           ),
                           const SizedBox(width: 8),
-                          const Icon(Icons.edit_outlined, size: 17, color: Ink.inkFaint),
+                          const Icon(Icons.edit_outlined, size: 17, color: PaperInk.inkFaint),
                         ],
                       ),
                     ),
@@ -203,7 +203,7 @@ class _PhotoPageState extends State<PhotoPage> {
                       style: const TextStyle(
                         fontFamily: Fonts.ui,
                         fontSize: 12,
-                        color: Ink.inkFaint,
+                        color: PaperInk.inkFaint,
                       ),
                     ),
                     const SizedBox(height: 18),
@@ -215,11 +215,11 @@ class _PhotoPageState extends State<PhotoPage> {
                             fontFamily: Fonts.ui,
                             fontSize: 12,
                             letterSpacing: 0.6,
-                            color: Ink.inkFaint,
+                            color: PaperInk.inkFaint,
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Expanded(child: Container(height: 1, color: Ink.paperEdge)),
+                        Expanded(child: Container(height: 1, color: PaperInk.paperEdge)),
                       ],
                     ),
                     if (_stories.isEmpty)
@@ -231,7 +231,7 @@ class _PhotoPageState extends State<PhotoPage> {
                             fontFamily: Fonts.ui,
                             fontSize: 13,
                             height: 1.7,
-                            color: Ink.inkSoft,
+                            color: PaperInk.inkSoft,
                           ),
                         ),
                       )
