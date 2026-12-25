@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 /// The palette is a box of photographs: warm paper, black ink, red pen,
 /// a faded blue rubber stamp. Nothing here is a default Material colour.
-class Ink {
+class PaperInk {
   static const paper = Color(0xFFF3EBDD);
   static const paperDeep = Color(0xFFE8DCC7);
   static const paperEdge = Color(0xFFD6C5A6);
@@ -25,45 +25,45 @@ class Fonts {
 ThemeData buildTheme() {
   final base = ThemeData.light(useMaterial3: true);
   final text = base.textTheme
-      .apply(fontFamily: Fonts.ui, bodyColor: Ink.ink, displayColor: Ink.ink)
+      .apply(fontFamily: Fonts.ui, bodyColor: PaperInk.ink, displayColor: PaperInk.ink)
       .copyWith(
         bodyMedium: const TextStyle(
           fontFamily: Fonts.ui,
           fontSize: 15,
           height: 1.6,
-          color: Ink.ink,
+          color: PaperInk.ink,
         ),
       );
   return base.copyWith(
-    scaffoldBackgroundColor: Ink.paper,
-    canvasColor: Ink.paper,
+    scaffoldBackgroundColor: PaperInk.paper,
+    canvasColor: PaperInk.paper,
     colorScheme: base.colorScheme.copyWith(
-      primary: Ink.redPen,
-      secondary: Ink.stampBlue,
-      surface: Ink.paper,
-      onSurface: Ink.ink,
+      primary: PaperInk.redPen,
+      secondary: PaperInk.stampBlue,
+      surface: PaperInk.paper,
+      onSurface: PaperInk.ink,
     ),
     textTheme: text,
     appBarTheme: const AppBarTheme(
-      backgroundColor: Ink.paper,
+      backgroundColor: PaperInk.paper,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       centerTitle: false,
       titleTextStyle: TextStyle(
         fontFamily: Fonts.ruqaa,
         fontSize: 24,
-        color: Ink.ink,
+        color: PaperInk.ink,
       ),
-      iconTheme: IconThemeData(color: Ink.ink),
+      iconTheme: IconThemeData(color: PaperInk.ink),
     ),
-    dividerTheme: const DividerThemeData(color: Ink.paperEdge, thickness: 1),
+    dividerTheme: const DividerThemeData(color: PaperInk.paperEdge, thickness: 1),
     bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: Ink.paper,
+      backgroundColor: PaperInk.paper,
       surfaceTintColor: Colors.transparent,
     ),
     snackBarTheme: const SnackBarThemeData(
-      backgroundColor: Ink.ink,
-      contentTextStyle: TextStyle(fontFamily: Fonts.ui, color: Ink.printWhite),
+      backgroundColor: PaperInk.ink,
+      contentTextStyle: TextStyle(fontFamily: Fonts.ui, color: PaperInk.printWhite),
       behavior: SnackBarBehavior.floating,
     ),
   );
