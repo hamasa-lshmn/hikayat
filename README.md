@@ -1,5 +1,7 @@
 # حكايات (Hekayat) — the family archive
 
+**Download (Android 7+, arm64):** [hikayat-0.1.0-arm64.apk](https://github.com/hamasa-lshmn/hikayat/releases/latest) — 20.8 MB. Install it, allow installing from this source when the phone asks, and the only permission it wants is the microphone.
+
 A native Android app for a family's photographs and the stories behind them.
 Everyone puts photos in one shared box, and anyone can record a voice story on a
 photo or on the whole box. One person can keep several boxes: one for their
@@ -10,7 +12,7 @@ on the phone, and nothing leaves it unless you send it yourself.
 
 ## Status
 
-First slice, in progress. Not released yet; there is no APK to download.
+First slice, test build (0.1.0). Signed with the project release key.
 
 - Albums ("boxes") with a side of the family: father's, mother's, whole family
 - Photos added from the phone, stored in app-private storage
