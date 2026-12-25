@@ -1,0 +1,547 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+
+import '../app.dart';
+import '../data/db.dart';
+import '../data/repo.dart';
+import '../data/storage.dart';
+import '../i18n.dart';
+import '../theme.dart';
+import 'about.dart';
+import 'album.dart';
+import 'widgets.dart';
+
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  List<AlbumCard> _cards = const [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final repo = AppScope.of(context).repo;
+    final cards = await repo.albumCards();
+    if (!mounted) return;
+    setState(() {
+      _cards = cards;
+      _loading = false;
+    });
+  }
+
+  Future<void> _newBox() async {
+    final l = LocaleScope.of(context);
+    final result = await showModalBottomSheet<({String title, String side})>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => const NewBoxSheet(),
+    );
+    if (result == null || !mounted) return;
+    if (result.title.trim().isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.t('albumNameEmpty'))));
+      return;
+    }
+    await AppScope.of(context)
+        .repo
+        .createAlbum(title: result.title, side: result.side);
+    await _load();
+  }
+
+  Future<void> _import() async {
+    final l = LocaleScope.of(context);
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.any,
+      withData: false,
+    );
+    final path = picked?.files.single.path;
+    if (path == null) return;
+    try {
+      final added = await Storage.importPackage(path);
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${l.t('imported')}: $added')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.t('importFailed'))));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = LocaleScope.of(context);
+    final state = AppScope.of(context);
+
+    return Scaffold(
+      body: Paper(
+        child: SafeArea(
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 26, 22, 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l.t('appName'),
+                              style: const TextStyle(
+                                fontFamily: Fonts.ruqaa,
+                                fontSize: 40,
+                                height: 1.1,
+                                color: Ink.ink,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Row(
+                              children: [
+                                Text(
+                                  l.t('tagline'),
+                                  style: const TextStyle(
+                                    fontFamily: Fonts.ui,
+                                    fontSize: 13,
+                                    color: Ink.inkSoft,
+                                    letterSpacing: 1.4,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  width: 26,
+                                  height: 2,
+                                  color: Ink.redPen,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const AboutPage()),
+                        ),
+                        icon: const Icon(Icons.more_horiz_rounded),
+                        tooltip: l.t('settings'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (_loading)
+                const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: SizedBox(
+                      width: 26,
+                      height: 26,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 1.6,
+                        color: Ink.inkFaint,
+                      ),
+                    ),
+                  ),
+                )
+              else if (_cards.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: _EmptyBox(l: l, onNew: _newBox, onImport: _import),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
+                  sliver: SliverList.separated(
+                    itemCount: _cards.length,
+                    separatorBuilder: (c, i) => const SizedBox(height: 14),
+                    itemBuilder: (context, i) => _Envelope(
+                      card: _cards[i],
+                      index: i,
+                      onTap: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => AlbumPage(albumId: _cards[i].album.id),
+                          ),
+                        );
+                        await _load();
+                      },
+                    ),
+                  ),
+                ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 4, 18, 26),
+                  child: Column(
+                    children: [
+                      InkButton(
+                        label: l.t('newBox'),
+                        icon: Icons.add_rounded,
+                        filled: true,
+                        onTap: _newBox,
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextButton.icon(
+                              onPressed: _import,
+                              icon: const Icon(Icons.download_rounded, size: 18),
+                              label: Text(l.t('importBox')),
+                              style: TextButton.styleFrom(foregroundColor: Ink.inkSoft),
+                            ),
+                          ),
+                          Text(
+                            state.myName ?? '',
+                            style: const TextStyle(
+                              fontFamily: Fonts.naskh,
+                              fontSize: 14,
+                              color: Ink.inkFaint,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyBox extends StatelessWidget {
+  final L l;
+  final VoidCallback onNew;
+  final VoidCallback onImport;
+  const _EmptyBox({required this.l, required this.onNew, required this.onImport});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 34),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 120,
+              height: 92,
+              decoration: BoxDecoration(
+                color: Ink.paperDeep,
+                border: Border.all(color: Ink.paperEdge),
+              ),
+              child: Center(
+                child: Transform.rotate(
+                  angle: -0.04,
+                  child: const Icon(Icons.photo_album_outlined,
+                      size: 40, color: Ink.inkFaint),
+                ),
+              ),
+            ),
+            const SizedBox(height: 22),
+            Text(
+              l.t('noAlbums'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: Fonts.ruqaa,
+                fontSize: 24,
+                color: Ink.ink,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l.t('noAlbumsHint'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: Fonts.ui,
+                fontSize: 14,
+                height: 1.7,
+                color: Ink.inkSoft,
+              ),
+            ),
+            const SizedBox(height: 22),
+            InkButton(label: l.t('newBox'), icon: Icons.add_rounded, filled: true, onTap: onNew),
+            const SizedBox(height: 8),
+            TextButton(onPressed: onImport, child: Text(l.t('importBox'))),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One album, drawn as a photo envelope with a taped label.
+class _Envelope extends StatelessWidget {
+  final AlbumCard card;
+  final int index;
+  final VoidCallback onTap;
+  const _Envelope({required this.card, required this.index, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = LocaleScope.of(context);
+    final angle = (index.isEven ? -1 : 1) * (0.008 + (index % 3) * 0.004);
+    final cover = card.coverThumb;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Transform.rotate(
+        angle: angle,
+        child: Container(
+          height: 128,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Ink.manila, Ink.manilaDeep],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Ink.ink.withValues(alpha: 0.22),
+                blurRadius: 12,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Stack(
+            children: [
+              // envelope flap
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 42,
+                child: CustomPaint(painter: _FlapPainter()),
+              ),
+              if (cover != null)
+                Positioned(
+                  left: 14,
+                  bottom: 12,
+                  child: _Thumb(path: cover, l: l),
+                ),
+              PositionedDirectional(
+                start: cover != null ? 96 : 16,
+                top: 26,
+                end: 16,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Transform.rotate(
+                      angle: 0.01,
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                        decoration: BoxDecoration(
+                          color: Ink.printWhite,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Ink.ink.withValues(alpha: 0.12),
+                              blurRadius: 4,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Text(
+                          card.album.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: Fonts.naskh,
+                            fontSize: 19,
+                            color: Ink.ink,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        SideStamp(side: card.album.side, small: true),
+                        const SizedBox(width: 10),
+                        Text(
+                          '${card.photoCount} ${l.t('photos')} · ${card.storyCount} ${l.t('stories')}',
+                          style: const TextStyle(
+                            fontFamily: Fonts.ui,
+                            fontSize: 11.5,
+                            color: Ink.inkSoft,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              PositionedDirectional(
+                end: 10,
+                bottom: 8,
+                child: Transform.rotate(
+                  angle: 0.08,
+                  child: const TapeStrip(width: 54, height: 16),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Thumb extends StatelessWidget {
+  final String path;
+  final L l;
+  const _Thumb({required this.path, required this.l});
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<String>(
+      future: _abs(),
+      builder: (context, snap) {
+        final p = snap.data;
+        return Transform.rotate(
+          angle: -0.05,
+          child: Container(
+            width: 68,
+            height: 82,
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: Ink.printWhite,
+              boxShadow: [
+                BoxShadow(
+                  color: Ink.ink.withValues(alpha: 0.2),
+                  blurRadius: 6,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: p == null
+                ? const SizedBox.shrink()
+                : Image.file(File(p), fit: BoxFit.cover,
+                    errorBuilder: (c, e, s) => const SizedBox.shrink()),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<String> _abs() => Db.abs(path);
+}
+
+class _FlapPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Ink.ink.withValues(alpha: 0.10)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..lineTo(size.width, 0);
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class NewBoxSheet extends StatefulWidget {
+  const NewBoxSheet({super.key});
+
+  @override
+  State<NewBoxSheet> createState() => _NewBoxSheetState();
+}
+
+class _NewBoxSheetState extends State<NewBoxSheet> {
+  final _title = TextEditingController();
+  String _side = 'paternal';
+
+  @override
+  void dispose() {
+    _title.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = LocaleScope.of(context);
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 22,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 22,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l.t('newBoxTitle'),
+            style: const TextStyle(fontFamily: Fonts.ruqaa, fontSize: 26, color: Ink.ink),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _title,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: l.t('titleField'),
+              hintText: l.t('titleHint'),
+              border: const UnderlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            l.t('side'),
+            style: const TextStyle(fontFamily: Fonts.ui, fontSize: 13, color: Ink.inkSoft),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final s in const ['paternal', 'maternal', 'family'])
+                ChoiceChip(
+                  label: Text(switch (s) {
+                    'paternal' => l.t('sidePaternal'),
+                    'maternal' => l.t('sideMaternal'),
+                    _ => l.t('sideFamily'),
+                  }),
+                  selected: _side == s,
+                  onSelected: (_) => setState(() => _side = s),
+                  selectedColor: Ink.paperDeep,
+                  backgroundColor: Ink.printWhite,
+                  side: const BorderSide(color: Ink.paperEdge),
+                  labelStyle: const TextStyle(fontFamily: Fonts.ui, fontSize: 13),
+                ),
+            ],
+          ),
+          const SizedBox(height: 22),
+          InkButton(
+            label: l.t('create'),
+            icon: Icons.check_rounded,
+            filled: true,
+            onTap: () => Navigator.of(context)
+                .pop((title: _title.text, side: _side)),
+          ),
+        ],
+      ),
+    );
+  }
+}
