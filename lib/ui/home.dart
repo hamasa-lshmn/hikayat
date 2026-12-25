@@ -61,7 +61,7 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _import() async {
     final l = LocaleScope.of(context);
-    final picked = await FilePicker.platform.pickFiles(
+    final picked = await FilePicker.pickFiles(
       type: FileType.any,
       withData: false,
     );
@@ -107,7 +107,7 @@ class _HomePageState extends State<HomePage> {
                                 fontFamily: Fonts.ruqaa,
                                 fontSize: 40,
                                 height: 1.1,
-                                color: Ink.ink,
+                                color: PaperInk.ink,
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -118,7 +118,7 @@ class _HomePageState extends State<HomePage> {
                                   style: const TextStyle(
                                     fontFamily: Fonts.ui,
                                     fontSize: 13,
-                                    color: Ink.inkSoft,
+                                    color: PaperInk.inkSoft,
                                     letterSpacing: 1.4,
                                   ),
                                 ),
@@ -126,7 +126,7 @@ class _HomePageState extends State<HomePage> {
                                 Container(
                                   width: 26,
                                   height: 2,
-                                  color: Ink.redPen,
+                                  color: PaperInk.redPen,
                                 ),
                               ],
                             ),
@@ -153,7 +153,7 @@ class _HomePageState extends State<HomePage> {
                       height: 26,
                       child: CircularProgressIndicator(
                         strokeWidth: 1.6,
-                        color: Ink.inkFaint,
+                        color: PaperInk.inkFaint,
                       ),
                     ),
                   ),
@@ -202,7 +202,7 @@ class _HomePageState extends State<HomePage> {
                               onPressed: _import,
                               icon: const Icon(Icons.download_rounded, size: 18),
                               label: Text(l.t('importBox')),
-                              style: TextButton.styleFrom(foregroundColor: Ink.inkSoft),
+                              style: TextButton.styleFrom(foregroundColor: PaperInk.inkSoft),
                             ),
                           ),
                           Text(
@@ -210,7 +210,7 @@ class _HomePageState extends State<HomePage> {
                             style: const TextStyle(
                               fontFamily: Fonts.naskh,
                               fontSize: 14,
-                              color: Ink.inkFaint,
+                              color: PaperInk.inkFaint,
                             ),
                           ),
                         ],
@@ -245,14 +245,14 @@ class _EmptyBox extends StatelessWidget {
               width: 120,
               height: 92,
               decoration: BoxDecoration(
-                color: Ink.paperDeep,
-                border: Border.all(color: Ink.paperEdge),
+                color: PaperInk.paperDeep,
+                border: Border.all(color: PaperInk.paperEdge),
               ),
               child: Center(
                 child: Transform.rotate(
                   angle: -0.04,
                   child: const Icon(Icons.photo_album_outlined,
-                      size: 40, color: Ink.inkFaint),
+                      size: 40, color: PaperInk.inkFaint),
                 ),
               ),
             ),
@@ -263,7 +263,7 @@ class _EmptyBox extends StatelessWidget {
               style: const TextStyle(
                 fontFamily: Fonts.ruqaa,
                 fontSize: 24,
-                color: Ink.ink,
+                color: PaperInk.ink,
               ),
             ),
             const SizedBox(height: 8),
@@ -274,7 +274,7 @@ class _EmptyBox extends StatelessWidget {
                 fontFamily: Fonts.ui,
                 fontSize: 14,
                 height: 1.7,
-                color: Ink.inkSoft,
+                color: PaperInk.inkSoft,
               ),
             ),
             const SizedBox(height: 22),
@@ -311,11 +311,11 @@ class _Envelope extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Ink.manila, Ink.manilaDeep],
+              colors: [PaperInk.manila, PaperInk.manilaDeep],
             ),
             boxShadow: [
               BoxShadow(
-                color: Ink.ink.withValues(alpha: 0.22),
+                color: PaperInk.ink.withValues(alpha: 0.22),
                 blurRadius: 12,
                 offset: const Offset(0, 6),
               ),
@@ -349,10 +349,10 @@ class _Envelope extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
                         decoration: BoxDecoration(
-                          color: Ink.printWhite,
+                          color: PaperInk.printWhite,
                           boxShadow: [
                             BoxShadow(
-                              color: Ink.ink.withValues(alpha: 0.12),
+                              color: PaperInk.ink.withValues(alpha: 0.12),
                               blurRadius: 4,
                               offset: const Offset(0, 2),
                             ),
@@ -365,7 +365,7 @@ class _Envelope extends StatelessWidget {
                           style: const TextStyle(
                             fontFamily: Fonts.naskh,
                             fontSize: 19,
-                            color: Ink.ink,
+                            color: PaperInk.ink,
                           ),
                         ),
                       ),
@@ -380,7 +380,7 @@ class _Envelope extends StatelessWidget {
                           style: const TextStyle(
                             fontFamily: Fonts.ui,
                             fontSize: 11.5,
-                            color: Ink.inkSoft,
+                            color: PaperInk.inkSoft,
                           ),
                         ),
                       ],
@@ -422,10 +422,10 @@ class _Thumb extends StatelessWidget {
             height: 82,
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: Ink.printWhite,
+              color: PaperInk.printWhite,
               boxShadow: [
                 BoxShadow(
-                  color: Ink.ink.withValues(alpha: 0.2),
+                  color: PaperInk.ink.withValues(alpha: 0.2),
                   blurRadius: 6,
                   offset: const Offset(0, 3),
                 ),
@@ -448,7 +448,7 @@ class _FlapPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Ink.ink.withValues(alpha: 0.10)
+      ..color = PaperInk.ink.withValues(alpha: 0.10)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
     final path = Path()
@@ -495,7 +495,7 @@ class _NewBoxSheetState extends State<NewBoxSheet> {
         children: [
           Text(
             l.t('newBoxTitle'),
-            style: const TextStyle(fontFamily: Fonts.ruqaa, fontSize: 26, color: Ink.ink),
+            style: const TextStyle(fontFamily: Fonts.ruqaa, fontSize: 26, color: PaperInk.ink),
           ),
           const SizedBox(height: 16),
           TextField(
@@ -510,7 +510,7 @@ class _NewBoxSheetState extends State<NewBoxSheet> {
           const SizedBox(height: 18),
           Text(
             l.t('side'),
-            style: const TextStyle(fontFamily: Fonts.ui, fontSize: 13, color: Ink.inkSoft),
+            style: const TextStyle(fontFamily: Fonts.ui, fontSize: 13, color: PaperInk.inkSoft),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -525,9 +525,9 @@ class _NewBoxSheetState extends State<NewBoxSheet> {
                   }),
                   selected: _side == s,
                   onSelected: (_) => setState(() => _side = s),
-                  selectedColor: Ink.paperDeep,
-                  backgroundColor: Ink.printWhite,
-                  side: const BorderSide(color: Ink.paperEdge),
+                  selectedColor: PaperInk.paperDeep,
+                  backgroundColor: PaperInk.printWhite,
+                  side: const BorderSide(color: PaperInk.paperEdge),
                   labelStyle: const TextStyle(fontFamily: Fonts.ui, fontSize: 13),
                 ),
             ],
