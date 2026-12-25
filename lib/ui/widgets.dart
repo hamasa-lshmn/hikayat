@@ -30,12 +30,12 @@ class Paper extends StatelessWidget {
 class _PaperPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final bg = Paint()..color = Ink.paper;
+    final bg = Paint()..color = PaperInk.paper;
     canvas.drawRect(Offset.zero & size, bg);
 
     final r = math.Random(7);
     final fibre = Paint()
-      ..color = Ink.paperEdge.withValues(alpha: 0.35)
+      ..color = PaperInk.paperEdge.withValues(alpha: 0.35)
       ..strokeWidth = 0.7;
     for (var i = 0; i < 160; i++) {
       final x = r.nextDouble() * size.width;
@@ -49,7 +49,7 @@ class _PaperPainter extends CustomPainter {
       ..shader = RadialGradient(
         center: Alignment.center,
         radius: 1.1,
-        colors: [Colors.transparent, Ink.paperDeep.withValues(alpha: 0.55)],
+        colors: [Colors.transparent, PaperInk.paperDeep.withValues(alpha: 0.55)],
         stops: const [0.55, 1],
       ).createShader(Offset.zero & size);
     canvas.drawRect(Offset.zero & size, vignette);
@@ -102,9 +102,9 @@ class SideStamp extends StatelessWidget {
       _ => l.t('sideFamily'),
     };
     final color = switch (side) {
-      'paternal' => Ink.stampBlue,
-      'maternal' => Ink.redPen,
-      _ => Ink.inkSoft,
+      'paternal' => PaperInk.stampBlue,
+      'maternal' => PaperInk.redPen,
+      _ => PaperInk.inkSoft,
     };
     return Transform.rotate(
       angle: -0.12,
@@ -151,10 +151,10 @@ class PrintFrame extends StatelessWidget {
     final content = Container(
       padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
       decoration: BoxDecoration(
-        color: Ink.printWhite,
+        color: PaperInk.printWhite,
         boxShadow: [
           BoxShadow(
-            color: Ink.ink.withValues(alpha: 0.18),
+            color: PaperInk.ink.withValues(alpha: 0.18),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -171,9 +171,9 @@ class PrintFrame extends StatelessWidget {
               fit: BoxFit.cover,
               filterQuality: FilterQuality.medium,
               errorBuilder: (c, e, s) => Container(
-                color: Ink.paperDeep,
+                color: PaperInk.paperDeep,
                 alignment: Alignment.center,
-                child: const Icon(Icons.broken_image_outlined, color: Ink.inkFaint),
+                child: const Icon(Icons.broken_image_outlined, color: PaperInk.inkFaint),
               ),
             ),
           ),
@@ -259,8 +259,8 @@ class _StoryTapeState extends State<StoryTape> {
       margin: const EdgeInsets.symmetric(vertical: 6),
       padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
       decoration: BoxDecoration(
-        color: Ink.paperDeep.withValues(alpha: 0.55),
-        border: Border.all(color: Ink.paperEdge),
+        color: PaperInk.paperDeep.withValues(alpha: 0.55),
+        border: Border.all(color: PaperInk.paperEdge),
         borderRadius: BorderRadius.circular(3),
       ),
       child: Row(
@@ -280,11 +280,11 @@ class _StoryTapeState extends State<StoryTape> {
               height: 44,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: Ink.redPen, width: 1.6),
+                border: Border.all(color: PaperInk.redPen, width: 1.6),
               ),
               child: Icon(
                 _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                color: Ink.redPen,
+                color: PaperInk.redPen,
                 size: 26,
               ),
             ),
@@ -305,7 +305,7 @@ class _StoryTapeState extends State<StoryTape> {
                   style: const TextStyle(
                     fontFamily: Fonts.naskh,
                     fontSize: 16,
-                    color: Ink.ink,
+                    color: PaperInk.ink,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -322,7 +322,7 @@ class _StoryTapeState extends State<StoryTape> {
                   style: const TextStyle(
                     fontFamily: Fonts.ui,
                     fontSize: 11,
-                    color: Ink.inkFaint,
+                    color: PaperInk.inkFaint,
                   ),
                 ),
               ],
@@ -332,7 +332,7 @@ class _StoryTapeState extends State<StoryTape> {
             IconButton(
               tooltip: widget.deleteLabel,
               onPressed: widget.onDelete,
-              icon: const Icon(Icons.close_rounded, size: 18, color: Ink.inkFaint),
+              icon: const Icon(Icons.close_rounded, size: 18, color: PaperInk.inkFaint),
             ),
         ],
       ),
@@ -358,8 +358,8 @@ class _PeaksPainter extends CustomPainter {
     final paint = Paint()..strokeWidth = 2.4;
     final paintDone = Paint()
       ..strokeWidth = 2.4
-      ..color = Ink.redPen;
-    paint.color = Ink.inkFaint.withValues(alpha: 0.55);
+      ..color = PaperInk.redPen;
+    paint.color = PaperInk.inkFaint.withValues(alpha: 0.55);
 
     if (data == null || data.isEmpty) {
       // No peaks stored (imported without them): a straight tape line.
@@ -367,14 +367,14 @@ class _PeaksPainter extends CustomPainter {
         Offset(0, size.height / 2),
         Offset(size.width, size.height / 2),
         Paint()
-          ..color = Ink.inkFaint.withValues(alpha: 0.35)
+          ..color = PaperInk.inkFaint.withValues(alpha: 0.35)
           ..strokeWidth = 1.4,
       );
       canvas.drawLine(
         Offset(0, size.height / 2),
         Offset(size.width * progress, size.height / 2),
         Paint()
-          ..color = Ink.redPen
+          ..color = PaperInk.redPen
           ..strokeWidth = 1.8,
       );
       return;
@@ -426,14 +426,14 @@ class InkButton extends StatelessWidget {
           height: 52,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
-            color: filled ? Ink.redPen : Colors.transparent,
-            border: Border.all(color: Ink.redPen, width: 1.6),
+            color: filled ? PaperInk.redPen : Colors.transparent,
+            border: Border.all(color: PaperInk.redPen, width: 1.6),
             borderRadius: BorderRadius.circular(3),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 20, color: filled ? Ink.printWhite : Ink.redPen),
+              Icon(icon, size: 20, color: filled ? PaperInk.printWhite : PaperInk.redPen),
               const SizedBox(width: 8),
               Text(
                 label,
@@ -441,7 +441,7 @@ class InkButton extends StatelessWidget {
                   fontFamily: Fonts.ui,
                   fontWeight: FontWeight.w600,
                   fontSize: 15,
-                  color: filled ? Ink.printWhite : Ink.redPen,
+                  color: filled ? PaperInk.printWhite : PaperInk.redPen,
                 ),
               ),
             ],
