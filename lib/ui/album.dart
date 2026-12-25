@@ -1,0 +1,401 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../app.dart';
+import '../data/db.dart';
+import '../data/models.dart';
+import '../data/storage.dart';
+import '../i18n.dart';
+import '../theme.dart';
+import 'photo_page.dart';
+import 'record_sheet.dart';
+import 'widgets.dart';
+
+class AlbumPage extends StatefulWidget {
+  final String albumId;
+  const AlbumPage({super.key, required this.albumId});
+
+  @override
+  State<AlbumPage> createState() => _AlbumPageState();
+}
+
+class _AlbumPageState extends State<AlbumPage> {
+  Album? _album;
+  List<Photo> _photos = const [];
+  List<Story> _stories = const [];
+  bool _loading = true;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final state = AppScope.of(context);
+    final album = await state.repo.album(widget.albumId);
+    if (album == null) return;
+    final photos = await state.repo.photos(album.id);
+    final stories = await state.repo.storiesInAlbum(album.id);
+    if (!mounted) return;
+    setState(() {
+      _album = album;
+      _photos = photos;
+      _stories = stories;
+      _loading = false;
+    });
+  }
+
+  Future<void> _addPhotos() async {
+    final l = LocaleScope.of(context);
+    final album = _album;
+    if (album == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      final picked = await ImagePicker().pickMultiImage(imageQuality: null);
+      if (picked.isEmpty) return;
+      final repo = AppScope.of(context).repo;
+      final name = AppScope.of(context).myName;
+      var added = 0;
+      for (final x in picked) {
+        final photo = await Storage.importPhoto(
+          sourcePath: x.path,
+          album: album,
+          myName: name,
+        );
+        if (photo == null) continue;
+        await repo.insertPhoto(photo);
+        added++;
+      }
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(added == 1 ? l.t('photoSaved') : '$added ${l.t('photosAdded')}'),
+      ));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _recordAlbumStory() async {
+    final album = _album;
+    if (album == null) return;
+    final story = await showModalBottomSheet<Story>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => RecordSheet(album: album),
+    );
+    if (story == null || !mounted) return;
+    await AppScope.of(context).repo.insertStory(story);
+    await _load();
+  }
+
+  Future<void> _export() async {
+    final l = LocaleScope.of(context);
+    final album = _album;
+    if (album == null) return;
+    setState(() => _busy = true);
+    try {
+      final all = <Story>[];
+      for (final p in _photos) {
+        all.addAll(await AppScope.of(context).repo.storiesOnPhoto(p.id));
+      }
+      all.addAll(_stories);
+      final file = await Storage.exportAlbum(
+        album: album,
+        photos: _photos,
+        stories: all,
+        myName: AppScope.of(context).myName,
+      );
+      await SharePlus.instance.share(ShareParams(
+        files: [XFile(file.path)],
+        text: album.title,
+      ));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.t('importFailed'))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _deleteAlbum() async {
+    final l = LocaleScope.of(context);
+    final album = _album;
+    if (album == null) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Ink.paper,
+        title: Text(l.t('deleteAlbum')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l.t('cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l.t('delete'), style: const TextStyle(color: Ink.redPen)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await AppScope.of(context).repo.deleteAlbum(album.id);
+    if (!mounted) return;
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = LocaleScope.of(context);
+    final album = _album;
+
+    return Scaffold(
+      body: Paper(
+        child: SafeArea(
+          bottom: false,
+          child: _loading || album == null
+              ? const Center(
+                  child: SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(strokeWidth: 1.6, color: Ink.inkFaint),
+                  ),
+                )
+              : CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 8, 18, 10),
+                        child: Row(
+                          children: [
+                            IconButton(
+                              onPressed: () => Navigator.of(context).pop(),
+                              icon: const Icon(Icons.arrow_back_rounded),
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    album.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontFamily: Fonts.ruqaa,
+                                      fontSize: 30,
+                                      height: 1.2,
+                                      color: Ink.ink,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: [
+                                      SideStamp(side: album.side, small: true),
+                                      const SizedBox(width: 10),
+                                      Text(
+                                        '${_photos.length} ${l.t('photos')} · ${_stories.length} ${l.t('stories')}',
+                                        style: const TextStyle(
+                                          fontFamily: Fonts.ui,
+                                          fontSize: 11.5,
+                                          color: Ink.inkSoft,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            PopupMenuButton<String>(
+                              icon: const Icon(Icons.more_vert_rounded),
+                              color: Ink.paper,
+                              onSelected: (v) {
+                                if (v == 'export') _export();
+                                if (v == 'delete') _deleteAlbum();
+                              },
+                              itemBuilder: (ctx) => [
+                                PopupMenuItem(
+                                  value: 'export',
+                                  child: Text(l.t('exportBox')),
+                                ),
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: Text(l.t('delete'),
+                                      style: const TextStyle(color: Ink.redPen)),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (_stories.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 4, 18, 10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                l.t('storiesInAlbum'),
+                                style: const TextStyle(
+                                  fontFamily: Fonts.ui,
+                                  fontSize: 12,
+                                  color: Ink.inkFaint,
+                                  letterSpacing: 0.6,
+                                ),
+                              ),
+                              for (final s in _stories)
+                                StoryTape(
+                                  story: s,
+                                  deleteLabel: l.t('delete'),
+                                  onDelete: () async {
+                                    await AppScope.of(context).repo.deleteStory(s.id);
+                                    await _load();
+                                  },
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    if (_photos.isEmpty)
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 40),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(Icons.photo_outlined,
+                                    size: 44, color: Ink.inkFaint),
+                                const SizedBox(height: 16),
+                                Text(
+                                  l.t('emptyAlbum'),
+                                  style: const TextStyle(
+                                    fontFamily: Fonts.ruqaa,
+                                    fontSize: 22,
+                                    color: Ink.ink,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  l.t('emptyAlbumHint'),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontFamily: Fonts.ui,
+                                    fontSize: 13.5,
+                                    height: 1.7,
+                                    color: Ink.inkSoft,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+                        sliver: SliverGrid(
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            mainAxisSpacing: 14,
+                            crossAxisSpacing: 14,
+                            childAspectRatio: 0.86,
+                          ),
+                          delegate: SliverChildBuilderDelegate(
+                            (context, i) {
+                              final p = _photos[i];
+                              return _PhotoTile(
+                                photo: p,
+                                angle: (i.isEven ? -1 : 1) * 0.012,
+                                onTap: () async {
+                                  await Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => PhotoPage(photoId: p.id),
+                                    ),
+                                  );
+                                  await _load();
+                                },
+                              );
+                            },
+                            childCount: _photos.length,
+                          ),
+                        ),
+                      ),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: InkButton(
+                                label: l.t('addPhotos'),
+                                icon: Icons.add_photo_alternate_outlined,
+                                filled: true,
+                                onTap: _busy ? null : _addPhotos,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: InkButton(
+                                label: l.t('tellStory'),
+                                icon: Icons.mic_none_rounded,
+                                onTap: _recordAlbumStory,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PhotoTile extends StatelessWidget {
+  final Photo photo;
+  final double angle;
+  final VoidCallback onTap;
+  const _PhotoTile({required this.photo, required this.angle, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<String>(
+      future: Db.abs(photo.thumbRelPath ?? photo.relPath),
+      builder: (context, snap) {
+        final path = snap.data;
+        if (path == null) return const SizedBox.shrink();
+        return PrintFrame(
+          path: path,
+          angle: angle,
+          onTap: onTap,
+          footer: photo.caption == null || photo.caption!.isEmpty
+              ? null
+              : Text(
+                  photo.caption!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: Fonts.naskh,
+                    fontSize: 13,
+                    color: Ink.inkSoft,
+                  ),
+                ),
+        );
+      },
+    );
+  }
+}
