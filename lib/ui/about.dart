@@ -1,0 +1,173 @@
+import 'package:flutter/material.dart';
+
+import '../app.dart';
+import '../i18n.dart';
+import '../theme.dart';
+import 'widgets.dart';
+
+const String kAppVersion = '0.1.0';
+const String kBuildStamp = '2026-12-25 22:20 · first slice';
+
+class AboutPage extends StatefulWidget {
+  const AboutPage({super.key});
+
+  @override
+  State<AboutPage> createState() => _AboutPageState();
+}
+
+class _AboutPageState extends State<AboutPage> {
+  late final TextEditingController _name;
+
+  @override
+  void initState() {
+    super.initState();
+    _name = TextEditingController(text: AppScope.of(context).myName ?? '');
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = LocaleScope.of(context);
+    final state = AppScope.of(context);
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l.t('about'))),
+      body: Paper(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(22, 18, 22, 30),
+          children: [
+            Text(
+              l.t('appName'),
+              style: const TextStyle(fontFamily: Fonts.ruqaa, fontSize: 34, color: Ink.ink),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l.t('tagline'),
+              style: const TextStyle(
+                fontFamily: Fonts.ui,
+                fontSize: 12.5,
+                letterSpacing: 1.2,
+                color: Ink.inkSoft,
+              ),
+            ),
+            const SizedBox(height: 26),
+            Text(
+              l.t('myName'),
+              style: const TextStyle(fontFamily: Fonts.ui, fontSize: 12.5, color: Ink.inkFaint),
+            ),
+            const SizedBox(height: 6),
+            TextField(
+              controller: _name,
+              decoration: InputDecoration(hintText: l.t('myNameHint')),
+              onSubmitted: (v) => state.setName(v),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(
+                onPressed: () async {
+                  if (_name.text.trim().isEmpty) return;
+                  await state.setName(_name.text);
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(l.t('done'))));
+                },
+                child: Text(l.t('save')),
+              ),
+            ),
+            const Divider(height: 34),
+            Text(
+              l.t('language'),
+              style: const TextStyle(fontFamily: Fonts.ui, fontSize: 12.5, color: Ink.inkFaint),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                for (final ar in const [true, false])
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: ChoiceChip(
+                      label: Text(ar ? l.t('arabic') : l.t('english')),
+                      selected: state.l.ar == ar,
+                      onSelected: (_) => state.setLanguage(ar),
+                      selectedColor: Ink.paperDeep,
+                      backgroundColor: Ink.printWhite,
+                      side: const BorderSide(color: Ink.paperEdge),
+                      labelStyle: const TextStyle(fontFamily: Fonts.ui, fontSize: 13),
+                    ),
+                  ),
+              ],
+            ),
+            const Divider(height: 34),
+            Text(
+              l.t('members'),
+              style: const TextStyle(fontFamily: Fonts.ui, fontSize: 12.5, color: Ink.inkFaint),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              state.myName ?? l.t('justMe'),
+              style: const TextStyle(fontFamily: Fonts.naskh, fontSize: 17, color: Ink.ink),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              l.t('inviteSoon'),
+              style: const TextStyle(
+                fontFamily: Fonts.ui,
+                fontSize: 12.5,
+                height: 1.7,
+                color: Ink.inkSoft,
+              ),
+            ),
+            const Divider(height: 34),
+            _kv(l.t('version'), kAppVersion),
+            _kv(l.t('build'), kBuildStamp),
+            const SizedBox(height: 22),
+            InkButton(
+              label: l.t('about'),
+              icon: Icons.article_outlined,
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: l.t('appName'),
+                applicationVersion: kAppVersion,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _kv(String k, String v) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 90,
+              child: Text(
+                k,
+                style: const TextStyle(
+                  fontFamily: Fonts.ui,
+                  fontSize: 12.5,
+                  color: Ink.inkFaint,
+                ),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                v,
+                style: const TextStyle(
+                  fontFamily: Fonts.ui,
+                  fontSize: 13,
+                  color: Ink.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+}
