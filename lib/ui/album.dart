@@ -131,7 +131,7 @@ class _AlbumPageState extends State<AlbumPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Ink.paper,
+        backgroundColor: PaperInk.paper,
         title: Text(l.t('deleteAlbum')),
         actions: [
           TextButton(
@@ -140,7 +140,7 @@ class _AlbumPageState extends State<AlbumPage> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(l.t('delete'), style: const TextStyle(color: Ink.redPen)),
+            child: Text(l.t('delete'), style: const TextStyle(color: PaperInk.redPen)),
           ),
         ],
       ),
@@ -165,7 +165,7 @@ class _AlbumPageState extends State<AlbumPage> {
                   child: SizedBox(
                     width: 24,
                     height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 1.6, color: Ink.inkFaint),
+                    child: CircularProgressIndicator(strokeWidth: 1.6, color: PaperInk.inkFaint),
                   ),
                 )
               : CustomScrollView(
@@ -192,7 +192,7 @@ class _AlbumPageState extends State<AlbumPage> {
                                       fontFamily: Fonts.ruqaa,
                                       fontSize: 30,
                                       height: 1.2,
-                                      color: Ink.ink,
+                                      color: PaperInk.ink,
                                     ),
                                   ),
                                   const SizedBox(height: 6),
@@ -205,7 +205,7 @@ class _AlbumPageState extends State<AlbumPage> {
                                         style: const TextStyle(
                                           fontFamily: Fonts.ui,
                                           fontSize: 11.5,
-                                          color: Ink.inkSoft,
+                                          color: PaperInk.inkSoft,
                                         ),
                                       ),
                                     ],
@@ -215,7 +215,7 @@ class _AlbumPageState extends State<AlbumPage> {
                             ),
                             PopupMenuButton<String>(
                               icon: const Icon(Icons.more_vert_rounded),
-                              color: Ink.paper,
+                              color: PaperInk.paper,
                               onSelected: (v) {
                                 if (v == 'export') _export();
                                 if (v == 'delete') _deleteAlbum();
@@ -228,7 +228,7 @@ class _AlbumPageState extends State<AlbumPage> {
                                 PopupMenuItem(
                                   value: 'delete',
                                   child: Text(l.t('delete'),
-                                      style: const TextStyle(color: Ink.redPen)),
+                                      style: const TextStyle(color: PaperInk.redPen)),
                                 ),
                               ],
                             ),
@@ -248,7 +248,7 @@ class _AlbumPageState extends State<AlbumPage> {
                                 style: const TextStyle(
                                   fontFamily: Fonts.ui,
                                   fontSize: 12,
-                                  color: Ink.inkFaint,
+                                  color: PaperInk.inkFaint,
                                   letterSpacing: 0.6,
                                 ),
                               ),
@@ -275,14 +275,14 @@ class _AlbumPageState extends State<AlbumPage> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 const Icon(Icons.photo_outlined,
-                                    size: 44, color: Ink.inkFaint),
+                                    size: 44, color: PaperInk.inkFaint),
                                 const SizedBox(height: 16),
                                 Text(
                                   l.t('emptyAlbum'),
                                   style: const TextStyle(
                                     fontFamily: Fonts.ruqaa,
                                     fontSize: 22,
-                                    color: Ink.ink,
+                                    color: PaperInk.ink,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -293,7 +293,7 @@ class _AlbumPageState extends State<AlbumPage> {
                                     fontFamily: Fonts.ui,
                                     fontSize: 13.5,
                                     height: 1.7,
-                                    color: Ink.inkSoft,
+                                    color: PaperInk.inkSoft,
                                   ),
                                 ),
                               ],
@@ -391,7 +391,7 @@ class _PhotoTile extends StatelessWidget {
                   style: const TextStyle(
                     fontFamily: Fonts.naskh,
                     fontSize: 13,
-                    color: Ink.inkSoft,
+                    color: PaperInk.inkSoft,
                   ),
                 ),
         );
