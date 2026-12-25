@@ -61,10 +61,8 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _import() async {
     final l = LocaleScope.of(context);
-    final picked = await FilePicker.pickFiles(
-      type: FileType.any,
-    );
-    final path = picked?.files.single.path;
+    final picked = await FilePicker.pickFile(type: FileType.any);
+    final path = picked?.path;
     if (path == null) return;
     try {
       final added = await Storage.importPackage(path);
