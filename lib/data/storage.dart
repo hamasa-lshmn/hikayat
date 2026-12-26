@@ -12,7 +12,15 @@ import 'db.dart';
 import 'models.dart';
 import 'repo.dart';
 
-/// Files on the phone: photos, voices, and the box file that travels on
+class ImportResult {
+  final String albumId;
+  final int added;
+  final String? exporter;
+  final bool createdAlbum;
+  const ImportResult(this.albumId, this.added, this.exporter, this.createdAlbum);
+}
+
+/// Files on the phone: photos, voices, and the album file that travels on
 /// WhatsApp. No network code lives in this file, on purpose.
 class Storage {
   static Future<String> _dir(String rel) async {
@@ -239,7 +247,7 @@ class Storage {
   }
 
   /// Merges a box file into this phone. Returns how many photos were added.
-  static Future<int> importPackage(String zipPath) async {
+  static Future<ImportResult> importPackage(String zipPath) async {
     final bytes = await File(zipPath).readAsBytes();
     final archive = ZipDecoder().decodeBytes(bytes);
     ArchiveFile? manifestFile;
@@ -257,9 +265,11 @@ class Storage {
         as Map<String, Object?>;
 
     final albumMap = (manifest['album'] as Map?)?.cast<String, Object?>() ?? {};
+    final exporter = (manifest['exporter'] as String?)?.trim();
     final albumId = (albumMap['id'] as String?) ?? newId('a');
     final repo = const Repo();
     var album = await repo.album(albumId);
+    final createdAlbum = album == null;
     album ??= await repo.createAlbum(
       title: (albumMap['title'] as String?) ?? 'حكايات',
       side: (albumMap['side'] as String?) ?? 'family',
@@ -347,7 +357,7 @@ class Storage {
       ));
     }
 
-    return added;
+    return ImportResult(album.id, added, exporter, createdAlbum);
   }
 
   /// Minimal JPEG EXIF reader for DateTimeOriginal (0x9003) / DateTime (0x0132).
