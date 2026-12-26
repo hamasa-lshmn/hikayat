@@ -1,7 +1,7 @@
 name: hekayat
 description: "حكايات — أرشيف العيلة: صور وحكايات بصوت العيلة."
 publish_to: 'none'
-version: 0.1.1+2
+version: 0.1.2+3
 
 environment:
   sdk: ^3.14.4
