@@ -75,6 +75,12 @@ class Repo {
     return (r.first['c'] as int?) ?? 0;
   }
 
+  Future<int> totalPhotos() async {
+    final db = await Db.get();
+    final r = await db.rawQuery('SELECT COUNT(*) AS c FROM photos');
+    return (r.first['c'] as int?) ?? 0;
+  }
+
   Future<List<AlbumCard>> albumCards() async {
     final db = await Db.get();
     final rows = await db.rawQuery('''
