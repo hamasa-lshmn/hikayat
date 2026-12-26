@@ -70,6 +70,18 @@ The compressed recovery copy is never deleted.
 - Reading works offline from the phone's own files; the server is only asked for
   what is missing.
 
+## Where it lives (created Dec 26 2026)
+
+- Neon org `hikayat`, project `hikayat`, region AWS eu-central-1 (Frankfurt),
+  branch `production`, services Postgres and Object storage. Free plan, no card.
+- Object storage: bucket `hikayat`, private. Tested by uploading a 42-byte file
+  through the console; the bucket lists it with a timestamp.
+- Free limits seen in the console and docs: 1 GB Postgres per project (20 GB per
+  account), 5 GB egress per project a month, 100 compute hours a month, compute
+  sleeps after 5 minutes idle. The pricing page lists 5 GB of object storage.
+- Schema: `server/schema.sql`.
+- Not Supabase, not the awtar project, not BANDROOM.
+
 ## Open questions before building
 
 1. Does Neon's free object storage work for photo and audio files through an
