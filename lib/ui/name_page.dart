@@ -73,6 +73,16 @@ class _NamePageState extends State<NamePage> {
                     color: PaperInk.inkSoft,
                   ),
                 ),
+                const SizedBox(height: 6),
+                Text(
+                  l.t('nameAfter'),
+                  style: const TextStyle(
+                    fontFamily: Fonts.ui,
+                    fontSize: 13.5,
+                    height: 1.8,
+                    color: PaperInk.inkFaint,
+                  ),
+                ),
                 const SizedBox(height: 22),
                 TextField(
                   controller: _name,
@@ -87,7 +97,7 @@ class _NamePageState extends State<NamePage> {
                 ),
                 const SizedBox(height: 26),
                 InkButton(
-                  label: _saving ? l.t('saving') : l.t('done'),
+                  label: _saving ? l.t('saving') : l.t('nameNext'),
                   icon: Icons.check_rounded,
                   filled: true,
                   onTap: _saving ? null : _save,
