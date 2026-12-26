@@ -5,8 +5,8 @@ import '../i18n.dart';
 import '../theme.dart';
 import 'widgets.dart';
 
-const String kAppVersion = '0.1.0';
-const String kBuildStamp = '2026-12-25 22:20 · first slice';
+const String kAppVersion = '0.1.1';
+const String kBuildStamp = '2026-12-26 04:10 · icon and first-run guide';
 
 class AboutPage extends StatefulWidget {
   const AboutPage({super.key});
