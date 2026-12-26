@@ -9,6 +9,7 @@ import '../app.dart';
 import '../data/db.dart';
 import '../data/models.dart';
 import '../data/storage.dart';
+import '../data/sync.dart';
 import '../i18n.dart';
 import '../theme.dart';
 import 'photo_page.dart';
@@ -44,6 +45,17 @@ class _AlbumPageState extends State<AlbumPage> {
     final photos = await state.repo.photos(album.id);
     final stories = await state.repo.storiesInAlbum(album.id);
     final seen = await state.repo.setting('hint_first_photo');
+    final sharedId = await state.repo.setting('cloud_album');
+    final token = await state.repo.setting('cloud_token');
+    if (sharedId == album.id && token != null) {
+      try {
+        final r = await Sync.sync(repo: state.repo, album: album, token: token);
+        if (r.got > 0) {
+          final fresh = await state.repo.photos(album.id);
+          if (mounted) setState(() => _photos = fresh);
+        }
+      } catch (_) {}
+    }
     if (!mounted) return;
     setState(() {
       _album = album;
@@ -76,6 +88,13 @@ class _AlbumPageState extends State<AlbumPage> {
         added++;
       }
       await _load();
+      final shared = await AppScope.of(context).repo.setting('cloud_album');
+      final token = await AppScope.of(context).repo.setting('cloud_token');
+      if (shared == album.id && token != null) {
+        try {
+          await Sync.pushNew(repo: AppScope.of(context).repo, album: album, token: token);
+        } catch (_) {}
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(added == 1 ? l.t('photoSaved') : '$added ${l.t('photosAdded')}'),
