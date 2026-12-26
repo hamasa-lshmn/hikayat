@@ -29,11 +29,12 @@ jobs:
             echo "KEYSTORE_PATH=$RUNNER_TEMP/hikayat-release.jks" >> "$GITHUB_ENV"
           fi
       - run: flutter pub get
-      - run: flutter build apk --release --target-platform android-arm64
+      - run: flutter build apk --release --target-platform android-arm64 --dart-define=NEON_DSN="$NEON_DSN"
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          NEON_DSN: ${{ secrets.NEON_DSN }}
       - run: |
           cd build/app/outputs/flutter-apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs app-release.apk
