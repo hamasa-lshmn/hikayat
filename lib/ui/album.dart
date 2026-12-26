@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
@@ -28,6 +29,7 @@ class _AlbumPageState extends State<AlbumPage> {
   List<Story> _stories = const [];
   bool _loading = true;
   bool _busy = false;
+  bool _showFirstHint = false;
 
   @override
   void initState() {
@@ -41,11 +43,13 @@ class _AlbumPageState extends State<AlbumPage> {
     if (album == null) return;
     final photos = await state.repo.photos(album.id);
     final stories = await state.repo.storiesInAlbum(album.id);
+    final seen = await state.repo.setting('hint_first_photo');
     if (!mounted) return;
     setState(() {
       _album = album;
       _photos = photos;
       _stories = stories;
+      _showFirstHint = photos.isNotEmpty && seen == null;
       _loading = false;
     });
   }
@@ -121,6 +125,25 @@ class _AlbumPageState extends State<AlbumPage> {
           .showSnackBar(SnackBar(content: Text(l.t('importFailed'))));
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _receive() async {
+    final l = LocaleScope.of(context);
+    final picked = await FilePicker.pickFile(type: FileType.any);
+    final path = picked?.path;
+    if (path == null) return;
+    try {
+      final added = await Storage.importPackage(path);
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${l.t('imported')}: $added')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.t('importFailed'))));
     }
   }
 
@@ -218,12 +241,17 @@ class _AlbumPageState extends State<AlbumPage> {
                               color: PaperInk.paper,
                               onSelected: (v) {
                                 if (v == 'export') _export();
+                                if (v == 'import') _receive();
                                 if (v == 'delete') _deleteAlbum();
                               },
                               itemBuilder: (ctx) => [
                                 PopupMenuItem(
                                   value: 'export',
-                                  child: Text(l.t('exportBox')),
+                                  child: Text(l.t('shareOnWhatsapp')),
+                                ),
+                                PopupMenuItem(
+                                  value: 'import',
+                                  child: Text(l.t('receiveBox')),
                                 ),
                                 PopupMenuItem(
                                   value: 'delete',
@@ -236,6 +264,49 @@ class _AlbumPageState extends State<AlbumPage> {
                         ),
                       ),
                     ),
+                    if (_showFirstHint)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 2, 18, 6),
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+                            decoration: BoxDecoration(
+                              color: PaperInk.paperDeep.withValues(alpha: 0.7),
+                              border: Border.all(color: PaperInk.paperEdge),
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.touch_app_outlined,
+                                    size: 20, color: PaperInk.redPen),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    l.t('firstPhotoHint'),
+                                    style: const TextStyle(
+                                      fontFamily: Fonts.ui,
+                                      fontSize: 13,
+                                      height: 1.6,
+                                      color: PaperInk.ink,
+                                    ),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () async {
+                                    await AppScope.of(context)
+                                        .repo
+                                        .setSetting('hint_first_photo', '1');
+                                    if (mounted) {
+                                      setState(() => _showFirstHint = false);
+                                    }
+                                  },
+                                  child: Text(l.t('gotIt')),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     if (_stories.isNotEmpty)
                       SliverToBoxAdapter(
                         child: Padding(
@@ -287,7 +358,7 @@ class _AlbumPageState extends State<AlbumPage> {
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
-                                  l.t('emptyAlbumHint'),
+                                  l.t('emptyAlbumShort'),
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
                                     fontFamily: Fonts.ui,
@@ -295,6 +366,13 @@ class _AlbumPageState extends State<AlbumPage> {
                                     height: 1.7,
                                     color: PaperInk.inkSoft,
                                   ),
+                                ),
+                                const SizedBox(height: 20),
+                                InkButton(
+                                  label: l.t('addFromPhone'),
+                                  icon: Icons.add_photo_alternate_outlined,
+                                  filled: true,
+                                  onTap: _busy ? null : _addPhotos,
                                 ),
                               ],
                             ),
