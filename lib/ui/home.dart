@@ -75,11 +75,11 @@ class _HomePageState extends State<HomePage> {
     final path = picked?.path;
     if (path == null) return;
     try {
-      final added = await Storage.importPackage(path);
+      final res = await Storage.importPackage(path);
       await _load();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${l.t('imported')}: $added')),
+        SnackBar(content: Text('${l.t('imported')}: ${res.added}')),
       );
     } catch (_) {
       if (!mounted) return;
