@@ -116,7 +116,7 @@ class _AlbumPageState extends State<AlbumPage> {
         myName: AppScope.of(context).myName,
       );
       await SharePlus.instance.share(ShareParams(
-        files: [XFile(file.path)],
+        files: [XFile(file.path, mimeType: 'application/x-hikayat')],
         text: album.title,
       ));
     } catch (_) {
@@ -134,11 +134,11 @@ class _AlbumPageState extends State<AlbumPage> {
     final path = picked?.path;
     if (path == null) return;
     try {
-      final added = await Storage.importPackage(path);
+      final res = await Storage.importPackage(path);
       await _load();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${l.t('imported')}: $added')),
+        SnackBar(content: Text('${l.t('imported')}: ${res.added}')),
       );
     } catch (_) {
       if (!mounted) return;
@@ -180,6 +180,38 @@ class _AlbumPageState extends State<AlbumPage> {
     final album = _album;
 
     return Scaffold(
+      floatingActionButton: album == null
+          ? null
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                FloatingActionButton.small(
+                  heroTag: 'story',
+                  tooltip: l.t('tellStory'),
+                  backgroundColor: PaperInk.printWhite,
+                  foregroundColor: PaperInk.redPen,
+                  onPressed: _recordAlbumStory,
+                  child: const Icon(Icons.mic_none_rounded),
+                ),
+                const SizedBox(height: 10),
+                FloatingActionButton.extended(
+                  heroTag: 'add',
+                  backgroundColor: PaperInk.redPen,
+                  foregroundColor: PaperInk.printWhite,
+                  onPressed: _busy ? null : _addPhotos,
+                  icon: const Icon(Icons.add_photo_alternate_outlined),
+                  label: Text(
+                    l.t('addPhotos'),
+                    style: const TextStyle(
+                      fontFamily: Fonts.ui,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+              ],
+            ),
       body: Paper(
         child: SafeArea(
           bottom: false,
@@ -381,7 +413,7 @@ class _AlbumPageState extends State<AlbumPage> {
                       )
                     else
                       SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+                        padding: const EdgeInsets.fromLTRB(14, 4, 14, 96),
                         sliver: SliverGrid(
                           gridDelegate:
                               const SliverGridDelegateWithFixedCrossAxisCount(
@@ -410,31 +442,6 @@ class _AlbumPageState extends State<AlbumPage> {
                           ),
                         ),
                       ),
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: InkButton(
-                                label: l.t('addPhotos'),
-                                icon: Icons.add_photo_alternate_outlined,
-                                filled: true,
-                                onTap: _busy ? null : _addPhotos,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: InkButton(
-                                label: l.t('tellStory'),
-                                icon: Icons.mic_none_rounded,
-                                onTap: _recordAlbumStory,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
                   ],
                 ),
         ),
