@@ -11,6 +11,7 @@ import '../i18n.dart';
 import '../theme.dart';
 import 'about.dart';
 import 'album.dart';
+import 'join_page.dart';
 import 'widgets.dart';
 
 class HomePage extends StatefulWidget {
@@ -139,6 +140,16 @@ class _HomePageState extends State<HomePage> {
                             ),
                           ],
                         ),
+                      ),
+                      IconButton(
+                        tooltip: l.t('sharedAlbum'),
+                        onPressed: () async {
+                          final joined = await Navigator.of(context).push<bool>(
+                            MaterialPageRoute(builder: (_) => const JoinPage()),
+                          );
+                          if (joined == true) await _load();
+                        },
+                        icon: const Icon(Icons.group_outlined),
                       ),
                       IconButton(
                         onPressed: () => Navigator.of(context).push(
