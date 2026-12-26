@@ -22,6 +22,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   List<AlbumCard> _cards = const [];
+  int _totalPhotos = 0;
   bool _loading = true;
 
   @override
@@ -33,11 +34,20 @@ class _HomePageState extends State<HomePage> {
   Future<void> _load() async {
     final repo = AppScope.of(context).repo;
     final cards = await repo.albumCards();
+    final photos = await repo.totalPhotos();
     if (!mounted) return;
     setState(() {
       _cards = cards;
+      _totalPhotos = photos;
       _loading = false;
     });
+  }
+
+  Future<void> _openAlbum(String albumId) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => AlbumPage(albumId: albumId)),
+    );
+    await _load();
   }
 
   Future<void> _newBox() async {
@@ -141,6 +151,13 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
               ),
+              if (!_loading && _totalPhotos == 0 && _cards.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: _StartHere(
+                    l: l,
+                    onOpen: () => _openAlbum(_cards.first.album.id),
+                  ),
+                ),
               if (_loading)
                 const SliverFillRemaining(
                   hasScrollBody: false,
@@ -169,14 +186,7 @@ class _HomePageState extends State<HomePage> {
                     itemBuilder: (context, i) => _Envelope(
                       card: _cards[i],
                       index: i,
-                      onTap: () async {
-                        await Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => AlbumPage(albumId: _cards[i].album.id),
-                          ),
-                        );
-                        await _load();
-                      },
+                      onTap: () => _openAlbum(_cards[i].album.id),
                     ),
                   ),
                 ),
@@ -198,7 +208,7 @@ class _HomePageState extends State<HomePage> {
                             child: TextButton.icon(
                               onPressed: _import,
                               icon: const Icon(Icons.download_rounded, size: 18),
-                              label: Text(l.t('importBox')),
+                              label: Text(l.t('receiveBox')),
                               style: TextButton.styleFrom(foregroundColor: PaperInk.inkSoft),
                             ),
                           ),
@@ -457,6 +467,78 @@ class _FlapPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+
+class _StartHere extends StatelessWidget {
+  final L l;
+  final VoidCallback onOpen;
+  const _StartHere({required this.l, required this.onOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        decoration: BoxDecoration(
+          color: PaperInk.printWhite,
+          border: Border.all(
+            color: PaperInk.redPen.withValues(alpha: 0.5),
+            width: 1.2,
+          ),
+          borderRadius: BorderRadius.circular(3),
+          boxShadow: [
+            BoxShadow(
+              color: PaperInk.ink.withValues(alpha: 0.12),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  l.t('startHere'),
+                  style: const TextStyle(
+                    fontFamily: Fonts.ruqaa,
+                    fontSize: 23,
+                    color: PaperInk.ink,
+                  ),
+                ),
+                const Spacer(),
+                const TapeStrip(width: 46, height: 14, angle: 0.05),
+              ],
+            ),
+            const SizedBox(height: 10),
+            for (final k in const ['step1', 'step2', 'step3'])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 7),
+                child: Text(
+                  l.t(k),
+                  style: const TextStyle(
+                    fontFamily: Fonts.ui,
+                    fontSize: 13.5,
+                    height: 1.7,
+                    color: PaperInk.inkSoft,
+                  ),
+                ),
+              ),
+            const SizedBox(height: 8),
+            InkButton(
+              label: l.t('openFirstBox'),
+              icon: Icons.folder_open_rounded,
+              filled: true,
+              onTap: onOpen,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class NewBoxSheet extends StatefulWidget {
