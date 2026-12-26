@@ -109,6 +109,20 @@ class L {
     'noStoryOnPhoto': 'الصورة دي لسه من غير حكاية. دوس «احكي الحكاية» واحكيلنا عنها.',
     'storiesHere': 'الحكايات اللي على الصورة',
     'fromSender': 'من',
+    'sharedAlbum': 'ألبوم مشترك',
+    'joinTitle': 'انضم لألبوم العيلة',
+    'joinWhy': 'صاحب الألبوم بيبعتلك كود من ٨ حروف. تكتبه هنا مرة واحدة، وبعدها كل صور العيلة تظهر عندك.',
+    'inviteCode': 'الكود',
+    'joinButton': 'انضم',
+    'joinNeedsBoth': 'اكتب اسمك والكود.',
+    'joinBadCode': 'الكود مش صح. راجع الحروف وجرب تاني.',
+    'joinFailed': 'مش قادر أوصل. اتأكد من النت.',
+    'createSharedTitle': 'أو اعمل ألبوم جديد',
+    'createSharedWhy': 'هيديك كود تبعته للعيلة على واتساب، وكل واحد يدخل بيه مرة واحدة.',
+    'createSharedButton': 'اعمل ألبوم وخد الكود',
+    'yourCode': 'الكود بتاعك',
+    'codeShareHint': 'ابعت الكود ده لأي حد في العيلة. هو بيدخل بيه مرة واحدة وبس.',
+
     'alreadyHave': 'الألبوم ده عندك خلاص',
   };
 
@@ -211,6 +225,20 @@ class L {
     'noStoryOnPhoto': 'This photo has no story yet. Press «Tell the story» and tell us about it.',
     'storiesHere': 'Stories on this photo',
     'fromSender': 'From',
+    'sharedAlbum': 'Shared album',
+    'joinTitle': 'Join the family album',
+    'joinWhy': 'Whoever owns the album sends you a code of eight characters. Type it here once, and everything the family adds shows up on your phone.',
+    'inviteCode': 'Code',
+    'joinButton': 'Join',
+    'joinNeedsBoth': 'Write your name and the code.',
+    'joinBadCode': 'That code is not right. Check the letters and try again.',
+    'joinFailed': 'Cannot reach the album. Check the connection.',
+    'createSharedTitle': 'Or start a new album',
+    'createSharedWhy': 'You get a code to send the family on WhatsApp. Each person enters it once.',
+    'createSharedButton': 'Create the album and get the code',
+    'yourCode': 'Your code',
+    'codeShareHint': 'Send this code to anyone in the family. They enter it once and they are in.',
+
     'alreadyHave': 'You already have this album',
   };
 }
