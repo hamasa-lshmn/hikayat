@@ -119,6 +119,17 @@ class Storage {
     return photo;
   }
 
+  /// Saves a photo that came from the album onto this phone.
+  static Future<String> writeRemotePhoto(String albumId, String remoteId, List<int> bytes) async {
+    final root = await Db.root();
+    final relDir = p.join('photos', albumId);
+    final dir = Directory(p.join(root, relDir));
+    if (!dir.existsSync()) dir.createSync(recursive: true);
+    final rel = p.join(relDir, 'r_$remoteId.jpg');
+    await File(p.join(root, rel)).writeAsBytes(bytes, flush: true);
+    return rel;
+  }
+
   static Future<Story?> buildStory({
     required String audioPath,
     required Album album,
