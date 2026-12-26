@@ -46,6 +46,19 @@ class Repo {
         conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
+  /// This phone's identity inside shared albums. Not a login: a random key
+  /// the phone makes once and keeps.
+  String deviceKey() {
+    final existing = _deviceKey;
+    if (existing != null) return existing;
+    final r = Random.secure();
+    final key = List.generate(32, (_) => r.nextInt(16).toRadixString(16)).join();
+    _deviceKey = key;
+    return key;
+  }
+
+  static String? _deviceKey;
+
   Future<void> ensureMe(String name) async {
     final db = await Db.get();
     final rows = await db.query('people', where: 'is_me = 1', limit: 1);
