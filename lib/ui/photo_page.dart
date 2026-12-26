@@ -226,7 +226,7 @@ class _PhotoPageState extends State<PhotoPage> {
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         child: Text(
-                          l.t('emptyStoriesHint'),
+                          l.t('noStoryOnPhoto'),
                           style: const TextStyle(
                             fontFamily: Fonts.ui,
                             fontSize: 13,
@@ -247,7 +247,7 @@ class _PhotoPageState extends State<PhotoPage> {
                         ),
                     const SizedBox(height: 18),
                     InkButton(
-                      label: l.t('tellStory'),
+                      label: l.t('tellStoryBtn'),
                       icon: Icons.mic_none_rounded,
                       filled: true,
                       onTap: _record,
