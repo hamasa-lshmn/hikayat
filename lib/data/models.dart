@@ -8,6 +8,9 @@ class Album {
   final int updatedAt;
   final String? coverPhotoId;
   final String? inviteCode;
+  final String? remoteId;
+  final String? cloudToken;
+  final bool isOwner;
 
   const Album({
     required this.id,
@@ -17,7 +20,35 @@ class Album {
     required this.updatedAt,
     this.coverPhotoId,
     this.inviteCode,
+    this.remoteId,
+    this.cloudToken,
+    this.isOwner = false,
   });
+
+  bool get isShared => cloudToken != null && cloudToken!.isNotEmpty;
+
+  Album copyWith({
+    String? title,
+    String? side,
+    int? updatedAt,
+    String? coverPhotoId,
+    String? inviteCode,
+    String? remoteId,
+    String? cloudToken,
+    bool? isOwner,
+  }) =>
+      Album(
+        id: id,
+        title: title ?? this.title,
+        side: side ?? this.side,
+        createdAt: createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+        coverPhotoId: coverPhotoId ?? this.coverPhotoId,
+        inviteCode: inviteCode ?? this.inviteCode,
+        remoteId: remoteId ?? this.remoteId,
+        cloudToken: cloudToken ?? this.cloudToken,
+        isOwner: isOwner ?? this.isOwner,
+      );
 
   Map<String, Object?> toMap() => {
         'id': id,
@@ -27,6 +58,9 @@ class Album {
         'updated_at': updatedAt,
         'cover_photo_id': coverPhotoId,
         'invite_code': inviteCode,
+        'remote_id': remoteId,
+        'cloud_token': cloudToken,
+        'is_owner': isOwner ? 1 : 0,
       };
 
   factory Album.fromMap(Map<String, Object?> m) => Album(
@@ -37,6 +71,9 @@ class Album {
         updatedAt: (m['updated_at'] as int?) ?? 0,
         coverPhotoId: m['cover_photo_id'] as String?,
         inviteCode: m['invite_code'] as String?,
+        remoteId: m['remote_id'] as String?,
+        cloudToken: m['cloud_token'] as String?,
+        isOwner: ((m['is_owner'] as int?) ?? 0) != 0,
       );
 }
 

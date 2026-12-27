@@ -8,7 +8,7 @@ class PaperInk {
   static const paperEdge = Color(0xFFD6C5A6);
   static const ink = Color(0xFF1B1815);
   static const inkSoft = Color(0xFF4A423A);
-  static const inkFaint = Color(0xFF8B7F6D);
+  static const inkFaint = Color(0xFF6B6050);
   static const redPen = Color(0xFFB23A2E);
   static const stampBlue = Color(0xFF2E5B76);
   static const printWhite = Color(0xFFFFFDF7);

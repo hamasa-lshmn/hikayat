@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -50,12 +52,13 @@ class _HekayatAppState extends State<HekayatApp> {
         MaterialPageRoute(builder: (_) => AlbumPage(albumId: res.albumId)),
       );
       final who = res.exporter;
+      final summary = l.importedSummary(res.photosAdded, res.storiesAdded);
       messengerKey.currentState?.showSnackBar(
         SnackBar(
           content: Text(
             (who == null || who.isEmpty)
-                ? l.t('imported')
-                : '${l.t('fromSender')} $who',
+                ? summary
+                : '${l.t('fromSender')} $who · $summary',
           ),
         ),
       );
@@ -63,6 +66,14 @@ class _HekayatAppState extends State<HekayatApp> {
       messengerKey.currentState?.showSnackBar(
         SnackBar(content: Text(l.t('importFailed'))),
       );
+    } finally {
+      // Clean up temporary incoming cache copy once processed.
+      try {
+        final f = File(path);
+        if (f.path.contains('incoming-') && f.existsSync()) {
+          await f.delete();
+        }
+      } catch (_) {}
     }
   }
 
@@ -93,7 +104,9 @@ class _HekayatAppState extends State<HekayatApp> {
                 textDirection: l.ar ? TextDirection.rtl : TextDirection.ltr,
                 child: child ?? const SizedBox.shrink(),
               ),
-              home: widget.state.myName == null ? const NamePage() : const HomePage(),
+              home: widget.state.myName == null
+                  ? const NamePage()
+                  : const HomePage(),
             ),
           );
         },

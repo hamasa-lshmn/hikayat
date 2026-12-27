@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../app.dart';
 import '../i18n.dart';
 import '../theme.dart';
-import 'home.dart';
 import 'widgets.dart';
 
 class NamePage extends StatefulWidget {
@@ -24,13 +23,18 @@ class _NamePageState extends State<NamePage> {
   }
 
   Future<void> _save() async {
-    if (_name.text.trim().isEmpty || _saving) return;
+    final trimmed = _name.text.trim();
+    if (trimmed.isEmpty || _saving) return;
     setState(() => _saving = true);
-    await AppScope.of(context).setName(_name.text);
+    // HekayatApp listens to AppState and switches `home` to HomePage once myName is set,
+    // avoiding a double-navigation race.
+    await AppScope.read(context).setName(trimmed);
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const HomePage()),
-    );
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop(true);
+    } else {
+      setState(() => _saving = false);
+    }
   }
 
   @override

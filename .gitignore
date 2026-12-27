@@ -1,6 +1,36 @@
+# Dart & Flutter build artifacts
 .dart_tool/
 build/
 .packages
-*.iml
+.pub-cache/
+.pub/
+.flutter-plugins
+.flutter-plugins-dependencies
+coverage/
+
+# Generated Android plugin registrant
+android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+
+# Android & Gradle local files
 android/local.properties
 android/.gradle/
+android/key.properties
+**/*.jks
+**/*.keystore
+
+# IDE & OS metadata
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Cloudflare Worker Gateway local files
+server/worker/node_modules/
+server/worker/.wrangler/
+server/worker/.dev.vars
+server/worker/dist/

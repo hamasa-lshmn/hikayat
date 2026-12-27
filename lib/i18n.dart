@@ -10,6 +10,43 @@ class L {
 
   String t(String k) => (ar ? _ar[k] : _en[k]) ?? _en[k] ?? k;
 
+  /// Proper Arabic & English pluralization for photo counts.
+  String photosCount(int n) {
+    if (!ar) return n == 1 ? '1 photo' : '$n photos';
+    if (n == 0) return '0 صور';
+    if (n == 1) return 'صورة واحدة';
+    if (n == 2) return 'صورتين';
+    if (n >= 3 && n <= 10) return '$n صور';
+    return '$n صورة';
+  }
+
+  /// Proper Arabic & English pluralization for voice story counts.
+  String storiesCount(int n) {
+    if (!ar) return n == 1 ? '1 story' : '$n stories';
+    if (n == 0) return '0 حكايات';
+    if (n == 1) return 'حكاية واحدة';
+    if (n == 2) return 'حكايتين';
+    if (n >= 3 && n <= 10) return '$n حكايات';
+    return '$n حكاية';
+  }
+
+  /// Pluralized summary when adding photos to an album.
+  String photosAddedLabel(int n) {
+    if (!ar) return n == 1 ? '1 photo added' : '$n photos added';
+    if (n == 1) return 'صورة واحدة اتضافت';
+    if (n == 2) return 'صورتين اتضافوا';
+    if (n >= 3 && n <= 10) return '$n صور اتضافت';
+    return '$n صورة اتضافت';
+  }
+
+  /// Human-readable summary after importing a `.hky` box.
+  String importedSummary(int photos, int stories) {
+    if (photos == 0 && stories == 0) return t('alreadyHave');
+    if (stories == 0) return '${t('imported')}: ${photosCount(photos)}';
+    if (photos == 0) return '${t('imported')}: ${storiesCount(stories)}';
+    return '${t('imported')}: ${photosCount(photos)} · ${storiesCount(stories)}';
+  }
+
   static const _ar = <String, String>{
     'appName': 'حكايات',
     'tagline': 'أرشيف العيلة',
@@ -27,12 +64,15 @@ class L {
     'save': 'حفظ',
     'done': 'تم',
     'delete': 'مسح',
+    'back': 'رجوع',
     'photos': 'صور',
     'stories': 'حكايات',
     'noAlbums': 'لسه الكرتونة فاضية',
-    'noAlbumsHint': 'اعمل أول ألبوم، وحط فيه صور العيلة. تقدر تعمل ألبوم لعيلة أبوك وألبوم لعيلة أمك.',
+    'noAlbumsHint':
+        'اعمل أول ألبوم، وحط فيه صور العيلة. تقدر تعمل ألبوم لعيلة أبوك وألبوم لعيلة أمك.',
     'emptyAlbum': 'لسه مفيش صور هنا',
-    'emptyAlbumHint': 'ابدأ بصورة قديمة من الموبايل، ولو تقدر تسأل حد عن حكايتها.',
+    'emptyAlbumHint':
+        'ابدأ بصورة قديمة من الموبايل، ولو تقدر تسأل حد عن حكايتها.',
     'emptyStories': 'لسه مفيش حكايات',
     'emptyStoriesHint': 'دوس على الزرار الأحمر واحكي الحكاية بصوتك.',
     'addPhotos': 'ضيف صور',
@@ -53,6 +93,7 @@ class L {
     'play': 'شغّل',
     'pause': 'وقف',
     'about': 'عن التطبيق',
+    'licenses': 'التراخيص',
     'language': 'اللغة',
     'arabic': 'العربي',
     'english': 'English',
@@ -64,12 +105,18 @@ class L {
     'nameWhy': 'الاسم ده هو اللي هيظهر على الصور والحكايات اللي تبعتها.',
     'exportBox': 'ابعت الألبوم',
     'exportHint': 'هيتعمل ملف واحد فيه الصور والحكايات، تبعته على واتساب.',
+    'exportFailed': 'معرفناش نجهّز ملف الألبوم',
     'importBox': 'استقبل ألبوم',
     'importHint': 'اختار ملف حكايات وصلّك على واتساب.',
     'imported': 'اتضاف للكرتونة',
     'importFailed': 'الملف مش مقروء',
     'micDenied': 'التطبيق مش مسموح له يسجّل',
     'micDeniedHint': 'افتح إعدادات الموبايل واسمح للمايك، وبعدين جرّب تاني.',
+    'recordFailed': 'معرفناش نبدأ التسجيل. جرّب تاني.',
+    'recordingTooShort': 'التسجيل قصير أوي. اتكلم شوية وجرّب تاني.',
+    'recordAgain': 'سجّل تاني',
+    'reviewStory': 'اسمع التسجيل واحفظه',
+    'audioMissing': 'ملف الصوت مش موجود',
     'share': 'ابعت',
     'addedBy': 'من',
     'takenOn': 'تاريخ الصورة',
@@ -77,7 +124,7 @@ class L {
     'settings': 'إعدادات',
     'members': 'الناس',
     'justMe': 'انت بس دلوقتي',
-    'inviteSoon': 'الدعوة بكود هتيجي في التحديث اللي بعده',
+    'sharedHint': 'تقدر تنضم لألبوم مشترك أو تعمل واحد وتبعت الكود للعيلة، أو تبعت أي ألبوم كملف على واتساب.',
     'albumMenu': 'خيارات',
     'exporting': 'بيجهّز الملف…',
     'tapToRecord': 'دوس وسجّل',
@@ -100,30 +147,53 @@ class L {
     'addFromPhone': 'ضيف صور من الموبايل',
     'firstPhotoHint': 'تمام. دوس على الصورة عشان تحكيلنا حكايتها.',
     'gotIt': 'فهمت',
-    'emptyAlbumShort': 'الصور بتيجي من موبايلك. اختار اللي تحبه، وهيتحفظ هنا لوحده.',
+    'emptyAlbumShort':
+        'الصور بتيجي من موبايلك. اختار اللي تحبه، وهيتحفظ هنا لوحده.',
     'shareOnWhatsapp': 'ابعت الألبوم على واتساب',
     'receiveBox': 'استقبل ألبوم',
     'nameAfter': 'بعد كده هتلاقي ألبومين جاهزين: عيلة أبي وعيلة أمي.',
     'nameNext': 'يلا بينا',
     'tellStoryBtn': 'احكي الحكاية',
-    'noStoryOnPhoto': 'الصورة دي لسه من غير حكاية. دوس «احكي الحكاية» واحكيلنا عنها.',
+    'noStoryOnPhoto':
+        'الصورة دي لسه من غير حكاية. دوس «احكي الحكاية» واحكيلنا عنها.',
     'storiesHere': 'الحكايات اللي على الصورة',
     'fromSender': 'من',
     'sharedAlbum': 'ألبوم مشترك',
     'joinTitle': 'انضم لألبوم العيلة',
-    'joinWhy': 'صاحب الألبوم بيبعتلك كود من ٨ حروف. تكتبه هنا مرة واحدة، وبعدها كل صور العيلة تظهر عندك.',
+    'joinWhy':
+        'صاحب الألبوم بيبعتلك كود من ٨ حروف. تكتبه هنا مرة واحدة، وبعدها كل صور وحكايات العيلة تظهر عندك.',
     'inviteCode': 'الكود',
+    'inviteCodeTitle': 'كود الألبوم المشترك',
     'joinButton': 'انضم',
     'joinNeedsBoth': 'اكتب اسمك والكود.',
-    'joinBadCode': 'الكود مش صح. راجع الحروف وجرب تاني.',
+    'joinNeedsName': 'اكتب اسمك الأول.',
+    'joinBadCode': 'الكود مش صح. راجع الحروف وجرّب تاني.',
+    'joinExpired': 'الكود ده انتهت صلاحيته. اطلب كود جديد من صاحب الألبوم.',
+    'joinRemoved': 'الجهاز ده اتشال من الألبوم.',
+    'joinAlreadyMember': 'الجهاز ده منضم للألبوم ده بالفعل.',
     'joinFailed': 'مش قادر أوصل. اتأكد من النت.',
-    'createSharedTitle': 'أو اعمل ألبوم جديد',
-    'createSharedWhy': 'هيديك كود تبعته للعيلة على واتساب، وكل واحد يدخل بيه مرة واحدة.',
+    'cloudNotConfigured':
+        'المشاركة أونلاين مش مفعّلة في النسخة دي. تقدر تبعت الألبوم كملف على واتساب.',
+    'createSharedTitle': 'أو اعمل ألبوم مشترك جديد',
+    'createSharedWhy':
+        'هيديك كود تبعته للعيلة على واتساب، وكل واحد يدخل بيه مرة واحدة.',
     'createSharedButton': 'اعمل ألبوم وخد الكود',
     'yourCode': 'الكود بتاعك',
-    'codeShareHint': 'ابعت الكود ده لأي حد في العيلة. هو بيدخل بيه مرة واحدة وبس.',
-
-    'alreadyHave': 'الألبوم ده عندك خلاص',
+    'codeShareHint':
+        'ابعت الكود ده لأي حد في العيلة. هو بيدخل بيه مرة واحدة وبس.',
+    'copyCode': 'انسخ الكود',
+    'shareCode': 'ابعت الكود',
+    'codeCopied': 'الكود اتنسخ',
+    'rotateCode': 'جدّد الكود',
+    'rotateCodeHint':
+        'الكود القديم مش هيشتغل تاني، لكن الناس اللي دخلوا قبل كده هيفضلوا في الألبوم.',
+    'codeRotated': 'اتعمل كود جديد',
+    'syncing': 'بيحدّث…',
+    'synced': 'متحدّث',
+    'syncOffline': 'شغّال أوفلاين',
+    'syncFailed': 'مش قادر يحدّث دلوقتي',
+    'photoHasStories': 'فيها حكاية بصوت العيلة',
+    'alreadyHave': 'كل الصور والحكايات دي عندك خلاص',
   };
 
   static const _en = <String, String>{
@@ -143,12 +213,15 @@ class L {
     'save': 'Save',
     'done': 'Done',
     'delete': 'Delete',
+    'back': 'Back',
     'photos': 'photos',
     'stories': 'stories',
     'noAlbums': 'The album is empty',
-    'noAlbumsHint': 'Make the first album and put the family photos in it. One for your father\'s family, one for your mother\'s.',
+    'noAlbumsHint':
+        'Make the first album and put the family photos in it. One for your father\'s family, one for your mother\'s.',
     'emptyAlbum': 'No photos here yet',
-    'emptyAlbumHint': 'Start with an old photo from this phone, and ask someone for its story.',
+    'emptyAlbumHint':
+        'Start with an old photo from this phone, and ask someone for its story.',
     'emptyStories': 'No stories yet',
     'emptyStoriesHint': 'Press the red button and tell it in your own voice.',
     'addPhotos': 'Add photos',
@@ -169,6 +242,7 @@ class L {
     'play': 'Play',
     'pause': 'Pause',
     'about': 'About',
+    'licenses': 'Open-source licenses',
     'language': 'Language',
     'arabic': 'العربي',
     'english': 'English',
@@ -179,13 +253,22 @@ class L {
     'nameTitle': 'What is your name?',
     'nameWhy': 'This is the name that shows on the photos and stories you send.',
     'exportBox': 'Send the album',
-    'exportHint': 'Makes one file with the photos and the stories, to send on WhatsApp.',
+    'exportHint':
+        'Makes one file with the photos and the stories, to send on WhatsApp.',
+    'exportFailed': 'Could not prepare the album file',
     'importBox': 'Receive an album',
     'importHint': 'Pick a Hekayat file someone sent you.',
     'imported': 'Added to the album',
     'importFailed': 'That file cannot be read',
     'micDenied': 'The app is not allowed to record',
-    'micDeniedHint': 'Allow the microphone in the phone settings, then try again.',
+    'micDeniedHint':
+        'Allow the microphone in the phone settings, then try again.',
+    'recordFailed': 'Could not start recording. Please try again.',
+    'recordingTooShort':
+        'Recording is too short. Speak a little longer and try again.',
+    'recordAgain': 'Record again',
+    'reviewStory': 'Review and save',
+    'audioMissing': 'Audio file missing',
     'share': 'Send',
     'addedBy': 'by',
     'takenOn': 'Photo date',
@@ -193,7 +276,8 @@ class L {
     'settings': 'Settings',
     'members': 'People',
     'justMe': 'Just you so far',
-    'inviteSoon': 'Joining by code comes in the next build',
+    'sharedHint':
+        'Join a shared family album by invite code, or export any album as a single file to send on WhatsApp.',
     'albumMenu': 'Options',
     'exporting': 'Preparing the file…',
     'tapToRecord': 'Tap to record',
@@ -216,30 +300,54 @@ class L {
     'addFromPhone': 'Add photos from the phone',
     'firstPhotoHint': 'Done. Tap the photo to tell us its story.',
     'gotIt': 'Got it',
-    'emptyAlbumShort': 'Photos come from your phone. Pick the ones you want and they are saved here on their own.',
+    'emptyAlbumShort':
+        'Photos come from your phone. Pick the ones you want and they are saved here on their own.',
     'shareOnWhatsapp': 'Send the album on WhatsApp',
     'receiveBox': 'Receive an album',
-    'nameAfter': 'After this you will find two albums ready: Father\'s family and Mother\'s family.',
+    'nameAfter':
+        'After this you will find two albums ready: Father\'s family and Mother\'s family.',
     'nameNext': 'Let\'s go',
     'tellStoryBtn': 'Tell the story',
-    'noStoryOnPhoto': 'This photo has no story yet. Press «Tell the story» and tell us about it.',
+    'noStoryOnPhoto':
+        'This photo has no story yet. Press «Tell the story» and tell us about it.',
     'storiesHere': 'Stories on this photo',
     'fromSender': 'From',
     'sharedAlbum': 'Shared album',
     'joinTitle': 'Join the family album',
-    'joinWhy': 'Whoever owns the album sends you a code of eight characters. Type it here once, and everything the family adds shows up on your phone.',
+    'joinWhy':
+        'Whoever owns the album sends you a code of eight characters. Type it here once, and everything the family adds shows up on your phone.',
     'inviteCode': 'Code',
+    'inviteCodeTitle': 'Shared album code',
     'joinButton': 'Join',
     'joinNeedsBoth': 'Write your name and the code.',
+    'joinNeedsName': 'Write your name first.',
     'joinBadCode': 'That code is not right. Check the letters and try again.',
+    'joinExpired': 'This invite code has expired. Ask the owner for a new one.',
+    'joinRemoved': 'This device was removed from the album.',
+    'joinAlreadyMember': 'This device is already a member of this album.',
     'joinFailed': 'Cannot reach the album. Check the connection.',
-    'createSharedTitle': 'Or start a new album',
-    'createSharedWhy': 'You get a code to send the family on WhatsApp. Each person enters it once.',
+    'cloudNotConfigured':
+        'Online sharing is not enabled in this build. You can still send any album as a file on WhatsApp.',
+    'createSharedTitle': 'Or start a new shared album',
+    'createSharedWhy':
+        'You get a code to send the family on WhatsApp. Each person enters it once.',
     'createSharedButton': 'Create the album and get the code',
     'yourCode': 'Your code',
-    'codeShareHint': 'Send this code to anyone in the family. They enter it once and they are in.',
-
-    'alreadyHave': 'You already have this album',
+    'codeShareHint':
+        'Send this code to anyone in the family. They enter it once and they are in.',
+    'copyCode': 'Copy code',
+    'shareCode': 'Share code',
+    'codeCopied': 'Code copied',
+    'rotateCode': 'Generate new code',
+    'rotateCodeHint':
+        'The old code will stop working, while existing members stay in the album.',
+    'codeRotated': 'New invite code generated',
+    'syncing': 'Syncing…',
+    'synced': 'Up to date',
+    'syncOffline': 'Offline mode',
+    'syncFailed': 'Could not sync right now',
+    'photoHasStories': 'Has voice story',
+    'alreadyHave': 'You already have everything in this box',
   };
 }
 
@@ -249,6 +357,11 @@ class LocaleScope extends InheritedWidget {
 
   static L of(BuildContext context) {
     final s = context.dependOnInheritedWidgetOfExactType<LocaleScope>();
+    return s?.l ?? const L(true);
+  }
+
+  static L read(BuildContext context) {
+    final s = context.getInheritedWidgetOfExactType<LocaleScope>();
     return s?.l ?? const L(true);
   }
 
