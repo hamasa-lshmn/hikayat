@@ -33,7 +33,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _load() async {
-    final repo = AppScope.of(context).repo;
+    final repo = AppScope.read(context).repo;
     final cards = await repo.albumCards();
     final photos = await repo.totalPhotos();
     if (!mounted) return;
@@ -48,11 +48,11 @@ class _HomePageState extends State<HomePage> {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => AlbumPage(albumId: albumId)),
     );
-    await _load();
+    if (mounted) await _load();
   }
 
   Future<void> _newBox() async {
-    final l = LocaleScope.of(context);
+    final l = LocaleScope.read(context);
     final result = await showModalBottomSheet<({String title, String side})>(
       context: context,
       isScrollControlled: true,
@@ -64,14 +64,14 @@ class _HomePageState extends State<HomePage> {
           .showSnackBar(SnackBar(content: Text(l.t('albumNameEmpty'))));
       return;
     }
-    await AppScope.of(context)
+    await AppScope.read(context)
         .repo
         .createAlbum(title: result.title, side: result.side);
-    await _load();
+    if (mounted) await _load();
   }
 
   Future<void> _import() async {
-    final l = LocaleScope.of(context);
+    final l = LocaleScope.read(context);
     final picked = await FilePicker.pickFile(type: FileType.any);
     final path = picked?.path;
     if (path == null) return;
@@ -80,7 +80,9 @@ class _HomePageState extends State<HomePage> {
       await _load();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${l.t('imported')}: ${res.added}')),
+        SnackBar(
+          content: Text(l.importedSummary(res.photosAdded, res.storiesAdded)),
+        ),
       );
     } catch (_) {
       if (!mounted) return;
@@ -121,13 +123,16 @@ class _HomePageState extends State<HomePage> {
                             const SizedBox(height: 2),
                             Row(
                               children: [
-                                Text(
-                                  l.t('tagline'),
-                                  style: const TextStyle(
-                                    fontFamily: Fonts.ui,
-                                    fontSize: 13,
-                                    color: PaperInk.inkSoft,
-                                    letterSpacing: 1.4,
+                                Flexible(
+                                  child: Text(
+                                    l.t('tagline'),
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontFamily: Fonts.ui,
+                                      fontSize: 13,
+                                      color: PaperInk.inkSoft,
+                                      letterSpacing: 1.4,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -144,17 +149,20 @@ class _HomePageState extends State<HomePage> {
                       IconButton(
                         tooltip: l.t('sharedAlbum'),
                         onPressed: () async {
-                          final joined = await Navigator.of(context).push<bool>(
+                          await Navigator.of(context).push<bool>(
                             MaterialPageRoute(builder: (_) => const JoinPage()),
                           );
-                          if (joined == true) await _load();
+                          if (mounted) await _load();
                         },
                         icon: const Icon(Icons.group_outlined),
                       ),
                       IconButton(
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const AboutPage()),
-                        ),
+                        onPressed: () async {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const AboutPage()),
+                          );
+                          if (mounted) await _load();
+                        },
                         icon: const Icon(Icons.more_horiz_rounded),
                         tooltip: l.t('settings'),
                       ),
@@ -220,15 +228,19 @@ class _HomePageState extends State<HomePage> {
                               onPressed: _import,
                               icon: const Icon(Icons.download_rounded, size: 18),
                               label: Text(l.t('receiveBox')),
-                              style: TextButton.styleFrom(foregroundColor: PaperInk.inkSoft),
+                              style: TextButton.styleFrom(
+                                  foregroundColor: PaperInk.inkSoft),
                             ),
                           ),
-                          Text(
-                            state.myName ?? '',
-                            style: const TextStyle(
-                              fontFamily: Fonts.naskh,
-                              fontSize: 14,
-                              color: PaperInk.inkFaint,
+                          Flexible(
+                            child: Text(
+                              state.myName ?? '',
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: Fonts.naskh,
+                                fontSize: 14,
+                                color: PaperInk.inkFaint,
+                              ),
                             ),
                           ),
                         ],
@@ -296,7 +308,11 @@ class _EmptyBox extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 22),
-            InkButton(label: l.t('newBox'), icon: Icons.add_rounded, filled: true, onTap: onNew),
+            InkButton(
+                label: l.t('newBox'),
+                icon: Icons.add_rounded,
+                filled: true,
+                onTap: onNew),
             const SizedBox(height: 8),
             TextButton(onPressed: onImport, child: Text(l.t('importBox'))),
           ],
@@ -307,6 +323,8 @@ class _EmptyBox extends StatelessWidget {
 }
 
 /// One album, drawn as a photo envelope with a taped label.
+/// Uses directional positioning so cover thumbnail and title never overlap in RTL,
+/// and flexible minHeight so large accessibility font scales never overflow.
 class _Envelope extends StatelessWidget {
   final AlbumCard card;
   final int index;
@@ -318,103 +336,130 @@ class _Envelope extends StatelessWidget {
     final l = LocaleScope.of(context);
     final angle = (index.isEven ? -1 : 1) * (0.008 + (index % 3) * 0.004);
     final cover = card.coverThumb;
+    final stats =
+        '${l.photosCount(card.photoCount)} · ${l.storiesCount(card.storyCount)}';
 
-    return GestureDetector(
-      onTap: onTap,
-      child: Transform.rotate(
-        angle: angle,
-        child: Container(
-          height: 128,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [PaperInk.manila, PaperInk.manilaDeep],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: PaperInk.ink.withValues(alpha: 0.22),
-                blurRadius: 12,
-                offset: const Offset(0, 6),
+    return Semantics(
+      button: true,
+      label: '${card.album.title}, $stats',
+      child: GestureDetector(
+        onTap: onTap,
+        child: Transform.rotate(
+          angle: angle,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 128),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [PaperInk.manila, PaperInk.manilaDeep],
               ),
-            ],
-          ),
-          child: Stack(
-            children: [
-              // envelope flap
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                height: 42,
-                child: CustomPaint(painter: _FlapPainter()),
-              ),
-              if (cover != null)
-                Positioned(
-                  left: 14,
-                  bottom: 12,
-                  child: _Thumb(path: cover, l: l),
+              boxShadow: [
+                BoxShadow(
+                  color: PaperInk.ink.withValues(alpha: 0.22),
+                  blurRadius: 12,
+                  offset: const Offset(0, 6),
                 ),
-              PositionedDirectional(
-                start: cover != null ? 96 : 16,
-                top: 26,
-                end: 16,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Transform.rotate(
-                      angle: 0.01,
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-                        decoration: BoxDecoration(
-                          color: PaperInk.printWhite,
-                          boxShadow: [
-                            BoxShadow(
-                              color: PaperInk.ink.withValues(alpha: 0.12),
-                              blurRadius: 4,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Text(
-                          card.album.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontFamily: Fonts.naskh,
-                            fontSize: 19,
-                            color: PaperInk.ink,
+              ],
+            ),
+            child: Stack(
+              children: [
+                // envelope flap
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: 42,
+                  child: CustomPaint(painter: _FlapPainter()),
+                ),
+                if (cover != null)
+                  PositionedDirectional(
+                    start: 14,
+                    bottom: 12,
+                    child: _Thumb(path: cover, l: l),
+                  ),
+                Padding(
+                  padding: EdgeInsetsDirectional.fromSTEB(
+                    cover != null ? 96 : 16,
+                    26,
+                    16,
+                    22,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Transform.rotate(
+                        angle: 0.01,
+                        child: Container(
+                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                          decoration: BoxDecoration(
+                            color: PaperInk.printWhite,
+                            boxShadow: [
+                              BoxShadow(
+                                color: PaperInk.ink.withValues(alpha: 0.12),
+                                blurRadius: 4,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  card.album.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontFamily: Fonts.naskh,
+                                    fontSize: 19,
+                                    color: PaperInk.ink,
+                                  ),
+                                ),
+                              ),
+                              if (card.album.isShared) ...[
+                                const SizedBox(width: 6),
+                                const Icon(
+                                  Icons.group_outlined,
+                                  size: 16,
+                                  color: PaperInk.stampBlue,
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        SideStamp(side: card.album.side, small: true),
-                        const SizedBox(width: 10),
-                        Text(
-                          '${card.photoCount} ${l.t('photos')} · ${card.storyCount} ${l.t('stories')}',
-                          style: const TextStyle(
-                            fontFamily: Fonts.ui,
-                            fontSize: 11.5,
-                            color: PaperInk.inkSoft,
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          SideStamp(side: card.album.side, small: true),
+                          Text(
+                            stats,
+                            style: const TextStyle(
+                              fontFamily: Fonts.ui,
+                              fontSize: 11.5,
+                              color: PaperInk.inkSoft,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              PositionedDirectional(
-                end: 10,
-                bottom: 8,
-                child: Transform.rotate(
-                  angle: 0.08,
-                  child: const TapeStrip(width: 54, height: 16),
+                PositionedDirectional(
+                  end: 10,
+                  bottom: 8,
+                  child: Transform.rotate(
+                    angle: 0.08,
+                    child: const TapeStrip(width: 54, height: 16),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -451,8 +496,11 @@ class _Thumb extends StatelessWidget {
             ),
             child: p == null
                 ? const SizedBox.shrink()
-                : Image.file(File(p), fit: BoxFit.cover,
-                    errorBuilder: (c, e, s) => const SizedBox.shrink()),
+                : Image.file(
+                    File(p),
+                    fit: BoxFit.cover,
+                    errorBuilder: (c, e, s) => const SizedBox.shrink(),
+                  ),
           ),
         );
       },
@@ -479,7 +527,6 @@ class _FlapPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
-
 
 class _StartHere extends StatelessWidget {
   final L l;
@@ -512,15 +559,16 @@ class _StartHere extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(
-                  l.t('startHere'),
-                  style: const TextStyle(
-                    fontFamily: Fonts.ruqaa,
-                    fontSize: 23,
-                    color: PaperInk.ink,
+                Expanded(
+                  child: Text(
+                    l.t('startHere'),
+                    style: const TextStyle(
+                      fontFamily: Fonts.ruqaa,
+                      fontSize: 23,
+                      color: PaperInk.ink,
+                    ),
                   ),
                 ),
-                const Spacer(),
                 const TapeStrip(width: 46, height: 14, angle: 0.05),
               ],
             ),
@@ -572,65 +620,77 @@ class _NewBoxSheetState extends State<NewBoxSheet> {
   @override
   Widget build(BuildContext context) {
     final l = LocaleScope.of(context);
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 22,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 22,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            l.t('newBoxTitle'),
-            style: const TextStyle(fontFamily: Fonts.ruqaa, fontSize: 26, color: PaperInk.ink),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _title,
-            autofocus: true,
-            decoration: InputDecoration(
-              labelText: l.t('titleField'),
-              hintText: l.t('titleHint'),
-              border: const UnderlineInputBorder(),
+    return SingleChildScrollView(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 20,
+          right: 20,
+          top: 22,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 22,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l.t('newBoxTitle'),
+              style: const TextStyle(
+                fontFamily: Fonts.ruqaa,
+                fontSize: 26,
+                color: PaperInk.ink,
+              ),
             ),
-          ),
-          const SizedBox(height: 18),
-          Text(
-            l.t('side'),
-            style: const TextStyle(fontFamily: Fonts.ui, fontSize: 13, color: PaperInk.inkSoft),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final s in const ['paternal', 'maternal', 'family'])
-                ChoiceChip(
-                  label: Text(switch (s) {
-                    'paternal' => l.t('sidePaternal'),
-                    'maternal' => l.t('sideMaternal'),
-                    _ => l.t('sideFamily'),
-                  }),
-                  selected: _side == s,
-                  onSelected: (_) => setState(() => _side = s),
-                  selectedColor: PaperInk.paperDeep,
-                  backgroundColor: PaperInk.printWhite,
-                  side: const BorderSide(color: PaperInk.paperEdge),
-                  labelStyle: const TextStyle(fontFamily: Fonts.ui, fontSize: 13),
-                ),
-            ],
-          ),
-          const SizedBox(height: 22),
-          InkButton(
-            label: l.t('create'),
-            icon: Icons.check_rounded,
-            filled: true,
-            onTap: () => Navigator.of(context)
-                .pop((title: _title.text, side: _side)),
-          ),
-        ],
+            const SizedBox(height: 16),
+            TextField(
+              controller: _title,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: l.t('titleField'),
+                hintText: l.t('titleHint'),
+                border: const UnderlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              l.t('side'),
+              style: const TextStyle(
+                fontFamily: Fonts.ui,
+                fontSize: 13,
+                color: PaperInk.inkSoft,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                for (final s in const ['paternal', 'maternal', 'family'])
+                  ChoiceChip(
+                    label: Text(switch (s) {
+                      'paternal' => l.t('sidePaternal'),
+                      'maternal' => l.t('sideMaternal'),
+                      _ => l.t('sideFamily'),
+                    }),
+                    selected: _side == s,
+                    onSelected: (_) => setState(() => _side = s),
+                    selectedColor: PaperInk.paperDeep,
+                    backgroundColor: PaperInk.printWhite,
+                    side: const BorderSide(color: PaperInk.paperEdge),
+                    labelStyle:
+                        const TextStyle(fontFamily: Fonts.ui, fontSize: 13),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            InkButton(
+              label: l.t('create'),
+              icon: Icons.check_rounded,
+              filled: true,
+              onTap: () => Navigator.of(context)
+                  .pop((title: _title.text, side: _side)),
+            ),
+          ],
+        ),
       ),
     );
   }

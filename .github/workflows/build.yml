@@ -2,12 +2,29 @@ name: build
 on:
   push:
     branches: [ main ]
+  pull_request:
+    branches: [ main ]
   workflow_dispatch:
 concurrency:
-  group: apk-main
+  group: apk-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.x'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+
   apk:
+    needs: verify
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,28 +34,51 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.50.4'
+          flutter-version: '3.50.x'
           channel: stable
           cache: true
       - name: Release keystore
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/hikayat-release.jks"
-            echo "KEYSTORE_PATH=$RUNNER_TEMP/hikayat-release.jks" >> "$GITHUB_ENV"
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "ERROR: KEYSTORE_B64 secret is required for release builds."
+            exit 1
           fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/hikayat-release.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/hikayat-release.jks" >> "$GITHUB_ENV"
       - run: flutter pub get
-      - run: flutter build apk --release --target-platform android-arm64 --dart-define=NEON_DSN="$NEON_DSN"
+      - name: Build release APKs (arm64-v8a + armeabi-v7a)
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          NEON_DSN: ${{ secrets.NEON_DSN }}
-      - run: |
+          HIKAYAT_API_URL: ${{ secrets.HIKAYAT_API_URL }}
+        run: |
+          APP_VERSION=$(awk '/^version:/{print $2}' pubspec.yaml | cut -d+ -f1)
+          BUILD_DATE=$(date -u +%Y-%m-%d)
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          flutter build apk --release --split-per-abi --target-platform android-arm64,android-arm \
+            --dart-define=HIKAYAT_API_URL="$HIKAYAT_API_URL" \
+            --dart-define=HIKAYAT_VERSION="$APP_VERSION" \
+            --dart-define=HIKAYAT_COMMIT="$SHORT_SHA" \
+            --dart-define=HIKAYAT_BUILT_AT="$BUILD_DATE"
+      - name: Verify release APK signatures
+        run: |
           cd build/app/outputs/flutter-apk
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs app-release.apk
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          for apk in app-arm64-v8a-release.apk app-armeabi-v7a-release.apk; do
+            CERTS=$("$APKSIGNER" verify --print-certs "$apk")
+            echo "=== $apk ==="
+            echo "$CERTS"
+            if echo "$CERTS" | grep -qi 'Android Debug'; then
+              echo "ERROR: $apk is signed with the Android Debug key!"
+              exit 1
+            fi
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: hikayat-arm64
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: hikayat-apks
+          path: |
+            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+            build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk

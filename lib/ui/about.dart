@@ -5,8 +5,20 @@ import '../i18n.dart';
 import '../theme.dart';
 import 'widgets.dart';
 
-const String kAppVersion = '0.1.2';
-const String kBuildStamp = '2026-12-26 04:25 · icon, guide, open from WhatsApp';
+const String kAppVersion = String.fromEnvironment(
+  'HIKAYAT_VERSION',
+  defaultValue: '0.1.3',
+);
+const String kBuildCommit = String.fromEnvironment(
+  'HIKAYAT_COMMIT',
+  defaultValue: 'local',
+);
+const String kBuildTime = String.fromEnvironment(
+  'HIKAYAT_BUILT_AT',
+  defaultValue: 'dev',
+);
+
+String get kBuildStamp => '$kBuildTime · $kBuildCommit';
 
 class AboutPage extends StatefulWidget {
   const AboutPage({super.key});
@@ -21,13 +33,24 @@ class _AboutPageState extends State<AboutPage> {
   @override
   void initState() {
     super.initState();
-    _name = TextEditingController(text: AppScope.of(context).myName ?? '');
+    _name = TextEditingController(text: AppScope.read(context).myName ?? '');
   }
 
   @override
   void dispose() {
     _name.dispose();
     super.dispose();
+  }
+
+  Future<void> _saveName() async {
+    final trimmed = _name.text.trim();
+    if (trimmed.isEmpty) return;
+    final state = AppScope.read(context);
+    final l = LocaleScope.read(context);
+    await state.setName(trimmed);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l.t('done'))));
   }
 
   @override
@@ -43,7 +66,11 @@ class _AboutPageState extends State<AboutPage> {
           children: [
             Text(
               l.t('appName'),
-              style: const TextStyle(fontFamily: Fonts.ruqaa, fontSize: 34, color: PaperInk.ink),
+              style: const TextStyle(
+                fontFamily: Fonts.ruqaa,
+                fontSize: 34,
+                color: PaperInk.ink,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
@@ -58,64 +85,74 @@ class _AboutPageState extends State<AboutPage> {
             const SizedBox(height: 26),
             Text(
               l.t('myName'),
-              style: const TextStyle(fontFamily: Fonts.ui, fontSize: 12.5, color: PaperInk.inkFaint),
+              style: const TextStyle(
+                fontFamily: Fonts.ui,
+                fontSize: 12.5,
+                color: PaperInk.inkFaint,
+              ),
             ),
             const SizedBox(height: 6),
             TextField(
               controller: _name,
+              textInputAction: TextInputAction.done,
               decoration: InputDecoration(hintText: l.t('myNameHint')),
-              onSubmitted: (v) => state.setName(v),
+              onSubmitted: (_) => _saveName(),
             ),
             const SizedBox(height: 8),
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: TextButton(
-                onPressed: () async {
-                  if (_name.text.trim().isEmpty) return;
-                  await state.setName(_name.text);
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text(l.t('done'))));
-                },
+                onPressed: _saveName,
                 child: Text(l.t('save')),
               ),
             ),
             const Divider(height: 34),
             Text(
               l.t('language'),
-              style: const TextStyle(fontFamily: Fonts.ui, fontSize: 12.5, color: PaperInk.inkFaint),
+              style: const TextStyle(
+                fontFamily: Fonts.ui,
+                fontSize: 12.5,
+                color: PaperInk.inkFaint,
+              ),
             ),
             const SizedBox(height: 8),
-            Row(
+            Wrap(
+              spacing: 8,
               children: [
                 for (final ar in const [true, false])
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 8),
-                    child: ChoiceChip(
-                      label: Text(ar ? l.t('arabic') : l.t('english')),
-                      selected: state.l.ar == ar,
-                      onSelected: (_) => state.setLanguage(ar),
-                      selectedColor: PaperInk.paperDeep,
-                      backgroundColor: PaperInk.printWhite,
-                      side: const BorderSide(color: PaperInk.paperEdge),
-                      labelStyle: const TextStyle(fontFamily: Fonts.ui, fontSize: 13),
-                    ),
+                  ChoiceChip(
+                    label: Text(ar ? l.t('arabic') : l.t('english')),
+                    selected: state.l.ar == ar,
+                    onSelected: (_) => state.setLanguage(ar),
+                    selectedColor: PaperInk.paperDeep,
+                    backgroundColor: PaperInk.printWhite,
+                    side: const BorderSide(color: PaperInk.paperEdge),
+                    labelStyle:
+                        const TextStyle(fontFamily: Fonts.ui, fontSize: 13),
                   ),
               ],
             ),
             const Divider(height: 34),
             Text(
               l.t('members'),
-              style: const TextStyle(fontFamily: Fonts.ui, fontSize: 12.5, color: PaperInk.inkFaint),
+              style: const TextStyle(
+                fontFamily: Fonts.ui,
+                fontSize: 12.5,
+                color: PaperInk.inkFaint,
+              ),
             ),
             const SizedBox(height: 6),
             Text(
               state.myName ?? l.t('justMe'),
-              style: const TextStyle(fontFamily: Fonts.naskh, fontSize: 17, color: PaperInk.ink),
+              style: const TextStyle(
+                fontFamily: Fonts.naskh,
+                fontSize: 17,
+                color: PaperInk.ink,
+              ),
             ),
             const SizedBox(height: 6),
             Text(
-              l.t('inviteSoon'),
+              l.t('sharedHint'),
               style: const TextStyle(
                 fontFamily: Fonts.ui,
                 fontSize: 12.5,
@@ -128,7 +165,7 @@ class _AboutPageState extends State<AboutPage> {
             _kv(l.t('build'), kBuildStamp),
             const SizedBox(height: 22),
             InkButton(
-              label: l.t('about'),
+              label: l.t('licenses'),
               icon: Icons.article_outlined,
               onTap: () => showLicensePage(
                 context: context,

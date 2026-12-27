@@ -1,0 +1,19 @@
+{
+  "name": "hikayat-api-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloudflare Workers API Gateway for Hikayat shared family albums (Neon Postgres + R2 media storage).",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250501.0",
+    "typescript": "^5.8.0",
+    "wrangler": "^4.14.0"
+  }
+}

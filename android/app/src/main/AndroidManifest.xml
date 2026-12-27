@@ -1,4 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
         android:label="حكايات"
@@ -36,19 +37,20 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="content" android:pathPattern=".*\\.hky" />
-                <data android:scheme="file" android:pathPattern=".*\\.hky" />
+                <data android:scheme="content" android:host="*" android:pathPattern=".*\\.hky" />
+                <data android:scheme="file" android:host="*" android:pathPattern=".*\\.hky" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="content" android:mimeType="application/octet-stream" android:pathPattern=".*\\.hky" />
+                <data android:scheme="content" android:host="*" android:mimeType="application/octet-stream" android:pathPattern=".*\\.hky" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/x-hikayat" />
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
 
         </activity>

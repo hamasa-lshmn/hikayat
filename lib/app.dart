@@ -4,10 +4,12 @@ import 'data/repo.dart';
 import 'i18n.dart';
 
 class AppState extends ChangeNotifier {
-  final Repo repo = const Repo();
-  L l = const L(true);
+  final Repo repo;
+  L l;
   String? myName;
   bool ready = false;
+
+  AppState({this.repo = const Repo(), this.l = const L(true), this.myName});
 
   Future<void> boot() async {
     final lang = await repo.setting('lang');
@@ -15,8 +17,8 @@ class AppState extends ChangeNotifier {
     myName = await repo.myName();
     final seeded = await repo.setting('seeded');
     if (seeded == null) {
-      await repo.createAlbum(title: 'عيلة أبي', side: 'paternal');
-      await repo.createAlbum(title: 'عيلة أمي', side: 'maternal');
+      await repo.createAlbum(title: l.t('sidePaternal'), side: 'paternal');
+      await repo.createAlbum(title: l.t('sideMaternal'), side: 'maternal');
       await repo.setSetting('seeded', '1');
     }
     ready = true;
@@ -30,9 +32,11 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> setName(String name) async {
-    myName = name.trim();
-    await repo.ensureMe(myName!);
-    await repo.setSetting('name', myName!);
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+    myName = trimmed;
+    await repo.ensureMe(trimmed);
+    await repo.setSetting('name', trimmed);
     notifyListeners();
   }
 }
@@ -41,8 +45,17 @@ class AppScope extends InheritedNotifier<AppState> {
   const AppScope({super.key, required AppState state, required super.child})
       : super(notifier: state);
 
+  /// Subscribes [context] to [AppState] updates. Use inside `build()`.
   static AppState of(BuildContext context) {
     final s = context.dependOnInheritedWidgetOfExactType<AppScope>();
+    assert(s != null, 'AppScope missing');
+    return s!.notifier!;
+  }
+
+  /// Reads [AppState] without registering a dependency. Safe inside `initState()`
+  /// and async/event callbacks.
+  static AppState read(BuildContext context) {
+    final s = context.getInheritedWidgetOfExactType<AppScope>();
     assert(s != null, 'AppScope missing');
     return s!.notifier!;
   }

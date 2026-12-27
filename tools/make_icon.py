@@ -2,8 +2,8 @@
 
 Drawn once at high resolution, then exported to every Android density.
 """
-import math
-import os
+import argparse
+from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 
 PAPER = (243, 235, 221, 255)
@@ -13,7 +13,8 @@ INK = (27, 24, 21, 255)
 RED = (178, 58, 46, 255)
 TAPE = (239, 230, 206, 235)
 
-RES = "/workspace/family-archive/android/app/src/main/res"
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_RES = REPO_ROOT / "android" / "app" / "src" / "main" / "res"
 S = 1024  # master size
 
 
@@ -102,8 +103,10 @@ def print_layer(size, scale=1.0, with_shadow=True, mono=False):
     th = int(w * 0.14)
     tape = Image.new("RGBA", (tw * 2, th * 2), (0, 0, 0, 0))
     td = ImageDraw.Draw(tape)
-    td.rectangle([tw // 2, th // 2, tw // 2 + tw, th // 2 + th],
-                 fill=TAPE if not mono else (27, 24, 21, 60))
+    td.rectangle(
+        [tw // 2, th // 2, tw // 2 + tw, th // 2 + th],
+        fill=TAPE if not mono else (27, 24, 21, 60),
+    )
     tape = tape.rotate(-32, resample=Image.BICUBIC, expand=False)
     layer.alpha_composite(tape, (x0 - int(w * 0.10), y0 - int(w * 0.06)))
 
@@ -119,7 +122,6 @@ def print_layer(size, scale=1.0, with_shadow=True, mono=False):
 
 def background(size, round_mask=False):
     img = Image.new("RGBA", (size, size), PAPER)
-    d = ImageDraw.Draw(img)
     if not round_mask:
         # warm paper with a soft vignette, like a sheet lying on a table
         vign = Image.new("RGBA", (size, size), (0, 0, 0, 0))
@@ -132,7 +134,6 @@ def background(size, round_mask=False):
         hole = hole.filter(ImageFilter.GaussianBlur(size * 0.06))
         vign.putalpha(hole)
         img.alpha_composite(vign)
-        d = ImageDraw.Draw(img)
     return img
 
 
@@ -151,8 +152,8 @@ def compose(size, round_icon=False, adaptive_foreground=False, mono=False):
     return base
 
 
-def save(img, path, px):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+def save(img, path: Path, px: int):
+    path.parent.mkdir(parents=True, exist_ok=True)
     img.resize((px, px), Image.LANCZOS).save(path, "PNG", optimize=True)
 
 
@@ -164,24 +165,46 @@ DENSITIES = {
     "xxxhdpi": 4.0,
 }
 
-master_square = compose(S)
-master_round = compose(S, round_icon=True)
-master_fg = compose(S, adaptive_foreground=True)
-master_fg_mono = compose(S, adaptive_foreground=True, mono=True)
 
-for name, mult in DENSITIES.items():
-    legacy = int(48 * mult)
-    fg = int(108 * mult)
-    save(master_square, f"{RES}/mipmap-{name}/ic_launcher.png", legacy)
-    save(master_round, f"{RES}/mipmap-{name}/ic_launcher_round.png", legacy)
-    save(master_fg, f"{RES}/mipmap-{name}/ic_launcher_foreground.png", fg)
-    save(master_fg_mono, f"{RES}/mipmap-{name}/ic_launcher_monochrome.png", fg)
+def main():
+    parser = argparse.ArgumentParser(description="Generate Hikayat Android launcher icons.")
+    parser.add_argument(
+        "--res-dir",
+        type=Path,
+        default=DEFAULT_RES,
+        help="Path to android/app/src/main/res",
+    )
+    parser.add_argument(
+        "--preview-dir",
+        type=Path,
+        default=None,
+        help="Optional directory to write high-res preview PNGs",
+    )
+    args = parser.parse_args()
 
-# previews for a human eye
-os.makedirs("/downloads", exist_ok=True)
-master_square.save("/downloads/hikayat-icon-square.png")
-master_round.save("/downloads/hikayat-icon-round.png")
-master_fg.save("/downloads/hikayat-icon-foreground.png")
-save(master_square, "/downloads/hikayat-icon-48.png", 48)
-save(master_square, "/downloads/hikayat-icon-192.png", 192)
-print("icons written")
+    master_square = compose(S)
+    master_round = compose(S, round_icon=True)
+    master_fg = compose(S, adaptive_foreground=True)
+    master_fg_mono = compose(S, adaptive_foreground=True, mono=True)
+
+    for name, mult in DENSITIES.items():
+        legacy = int(48 * mult)
+        fg = int(108 * mult)
+        save(master_square, args.res_dir / f"mipmap-{name}" / "ic_launcher.png", legacy)
+        save(master_round, args.res_dir / f"mipmap-{name}" / "ic_launcher_round.png", legacy)
+        save(master_fg, args.res_dir / f"mipmap-{name}" / "ic_launcher_foreground.png", fg)
+        save(master_fg_mono, args.res_dir / f"mipmap-{name}" / "ic_launcher_monochrome.png", fg)
+
+    if args.preview_dir is not None:
+        args.preview_dir.mkdir(parents=True, exist_ok=True)
+        master_square.save(args.preview_dir / "hikayat-icon-square.png")
+        master_round.save(args.preview_dir / "hikayat-icon-round.png")
+        master_fg.save(args.preview_dir / "hikayat-icon-foreground.png")
+        save(master_square, args.preview_dir / "hikayat-icon-48.png", 48)
+        save(master_square, args.preview_dir / "hikayat-icon-192.png", 192)
+
+    print(f"icons written to {args.res_dir}")
+
+
+if __name__ == "__main__":
+    main()

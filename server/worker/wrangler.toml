@@ -1,0 +1,21 @@
+name = "hikayat-api"
+main = "src/index.ts"
+compatibility_date = "2025-05-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Private R2 bucket storing photos (<= 5 MB) and voice stories (<= 15 MB).
+# Create once with: wrangler r2 bucket create hikayat-media
+[[r2_buckets]]
+binding = "HIKAYAT_MEDIA"
+bucket_name = "hikayat-media"
+
+# Required Worker secret (set via `wrangler secret put NEON_DATABASE_URL`):
+#   NEON_DATABASE_URL = "postgres://hikayat_app:<password>@<host>/neondb?sslmode=require"
+#
+# Optional: attach a Cloudflare Rate Limiting binding in production to enforce
+# global edge-wide limits in addition to per-isolate rate limiting.
+# [[unsafe.bindings]]
+# name = "JOIN_RATE_LIMITER"
+# type = "ratelimit"
+# namespace_id = "1001"
+# simple = { limit = 10, period = 60 }
