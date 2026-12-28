@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hekayat/app.dart';
 import 'package:hekayat/application/providers.dart';
+import 'package:hekayat/data/cloud.dart';
 import 'package:hekayat/data/db.dart';
 import 'package:hekayat/data/repo.dart';
 import 'package:hekayat/domain/models.dart';
@@ -380,6 +381,14 @@ void main() {
       await state.setLanguage(false);
       expect(state.l.ar, isFalse);
       expect(await fake.setting('lang'), 'en');
+
+      Cloud.runtimeBaseUrl = null;
+      expect(await state.setApiUrl('http://insecure.example.com'), isFalse);
+      expect(await state.setApiUrl('https://hikayat-api.workers.dev'), isTrue);
+      expect(Cloud.configured, isTrue);
+      expect(await fake.setting('api_url'), 'https://hikayat-api.workers.dev');
+      await state.setApiUrl('');
+      expect(Cloud.runtimeBaseUrl, isNull);
     });
   });
 

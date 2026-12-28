@@ -19,12 +19,24 @@ class Cloud {
   @visibleForTesting
   static String? debugBaseUrlOverride;
 
+  /// Optional HTTPS gateway URL configured by the user at runtime (persisted
+  /// in local settings) when `HIKAYAT_API_URL` was not baked into the build.
+  static String? runtimeBaseUrl;
+
+  static bool isValidHttpsUrl(String raw) {
+    final uri = Uri.tryParse(raw.trim());
+    return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
+  }
+
   static String get _baseUrl {
-    final raw = (debugBaseUrlOverride ?? _apiUrl).trim();
+    final runtime = runtimeBaseUrl?.trim();
+    final raw = (debugBaseUrlOverride ??
+            ((runtime != null && runtime.isNotEmpty) ? runtime : _apiUrl))
+        .trim();
     return raw.endsWith('/') ? raw.substring(0, raw.length - 1) : raw;
   }
 
-  /// True only when an HTTPS API gateway URL is configured (empty = local-only mode).
+  /// True when an HTTPS API gateway URL is configured (build-time or runtime).
   static bool get configured {
     final override = debugBaseUrlOverride;
     if (override != null && override.trim().isNotEmpty) {
@@ -33,9 +45,12 @@ class Cloud {
           (uri.scheme == 'https' || uri.scheme == 'http') &&
           uri.host.isNotEmpty;
     }
+    final runtime = runtimeBaseUrl?.trim();
+    if (runtime != null && runtime.isNotEmpty) {
+      return isValidHttpsUrl(runtime);
+    }
     if (_apiUrl.trim().isEmpty) return false;
-    final uri = Uri.tryParse(_apiUrl.trim());
-    return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
+    return isValidHttpsUrl(_apiUrl);
   }
 
   static Uri _endpoint(String path) {

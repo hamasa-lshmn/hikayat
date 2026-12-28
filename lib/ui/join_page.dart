@@ -8,6 +8,7 @@ import '../data/repo.dart';
 import '../i18n.dart';
 import '../theme.dart';
 import '../ui/widgets.dart';
+import 'server_config_banner.dart';
 
 /// Joining or creating a shared family album: one code, one name, nothing else.
 class JoinPage extends StatefulWidget {
@@ -208,39 +209,15 @@ class _JoinPageState extends State<JoinPage> {
           ),
         ),
         body: Paper(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
-            children: [
-              if (!configured) ...[
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  margin: const EdgeInsets.only(bottom: 18),
-                  decoration: BoxDecoration(
-                    color: PaperInk.paperDeep.withValues(alpha: 0.7),
-                    border: Border.all(color: PaperInk.paperEdge),
-                    borderRadius: BorderRadius.circular(3),
+          child: SafeArea(
+            top: false,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(22, 18, 22, 48),
+              children: [
+                if (!configured)
+                  ServerConfigBanner(
+                    onConfigured: () => setState(() => _error = null),
                   ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(Icons.cloud_off_outlined,
-                          size: 20, color: PaperInk.inkSoft),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          l.t('cloudNotConfigured'),
-                          style: const TextStyle(
-                            fontFamily: Fonts.ui,
-                            fontSize: 13,
-                            height: 1.6,
-                            color: PaperInk.inkSoft,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
               Text(
                 l.t('joinTitle'),
                 style: const TextStyle(
@@ -440,7 +417,8 @@ class _JoinPageState extends State<JoinPage> {
                   ),
                 ),
               ],
-            ],
+              ],
+            ),
           ),
         ),
       ),

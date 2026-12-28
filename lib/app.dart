@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'data/cloud.dart';
 import 'data/repo.dart';
 import 'domain/repositories.dart';
 import 'i18n.dart';
@@ -16,6 +17,10 @@ class AppState extends ChangeNotifier {
     final lang = await repo.setting('lang');
     l = L(lang != 'en');
     myName = await repo.myName();
+    final savedUrl = await repo.setting('api_url');
+    if (savedUrl != null && Cloud.isValidHttpsUrl(savedUrl)) {
+      Cloud.runtimeBaseUrl = savedUrl.trim();
+    }
     final seeded = await repo.setting('seeded');
     if (seeded == null) {
       await repo.createAlbum(title: l.t('sidePaternal'), side: 'paternal');
@@ -24,6 +29,21 @@ class AppState extends ChangeNotifier {
     }
     ready = true;
     notifyListeners();
+  }
+
+  Future<bool> setApiUrl(String raw) async {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) {
+      Cloud.runtimeBaseUrl = null;
+      await repo.deleteSetting('api_url');
+      notifyListeners();
+      return true;
+    }
+    if (!Cloud.isValidHttpsUrl(trimmed)) return false;
+    Cloud.runtimeBaseUrl = trimmed;
+    await repo.setSetting('api_url', trimmed);
+    notifyListeners();
+    return true;
   }
 
   Future<void> setLanguage(bool arabic) async {
