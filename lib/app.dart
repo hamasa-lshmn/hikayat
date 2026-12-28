@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'data/repo.dart';
+import 'domain/repositories.dart';
 import 'i18n.dart';
 
 class AppState extends ChangeNotifier {
-  final Repo repo;
+  final FamilyRepository repo;
   L l;
   String? myName;
   bool ready = false;

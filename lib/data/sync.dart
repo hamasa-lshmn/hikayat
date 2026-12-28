@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'cloud.dart';
 import 'db.dart';
 import 'models.dart';
+import '../domain/repositories.dart';
 import 'repo.dart';
 import 'storage.dart';
 
@@ -38,7 +39,7 @@ class Sync {
   static const int maxAudioUploadBytes = 15 * 1024 * 1024;
 
   static Future<SyncResult> sync({
-    required Repo repo,
+    required FamilyRepository repo,
     required Album album,
     required String token,
   }) async {
@@ -81,7 +82,7 @@ class Sync {
 
   /// Convenience helper to push newly added local items without pulling.
   static Future<({int photosSent, int storiesSent})> pushNew({
-    required Repo repo,
+    required FamilyRepository repo,
     required Album album,
     required String token,
   }) async {
@@ -90,7 +91,7 @@ class Sync {
   }
 
   static Future<({int photosGot, int storiesGot})> _pullMissing({
-    required Repo repo,
+    required FamilyRepository repo,
     required Album album,
     required String token,
     required CloudState state,
@@ -175,7 +176,7 @@ class Sync {
   }
 
   static Future<({int photosSent, int storiesSent})> _pushNew({
-    required Repo repo,
+    required FamilyRepository repo,
     required Album album,
     required String token,
     required CloudState state,
