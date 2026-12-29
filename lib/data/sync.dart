@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
@@ -5,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'cloud.dart';
 import 'db.dart';
 import 'models.dart';
+import '../domain/repositories.dart';
 import 'repo.dart';
 import 'storage.dart';
 
@@ -37,8 +39,105 @@ class SyncResult {
 class Sync {
   static const int maxAudioUploadBytes = 15 * 1024 * 1024;
 
+  static String _photoTombKey(String albumId) => 'tomb_photos_$albumId';
+  static String _storyTombKey(String albumId) => 'tomb_stories_$albumId';
+
+  static Future<Set<String>> _readTombstones(FamilyRepository repo, String key) async {
+    final raw = await repo.setting(key);
+    if (raw == null || raw.isEmpty) return <String>{};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) return decoded.map((e) => e.toString().toLowerCase()).toSet();
+    } catch (_) {}
+    return <String>{};
+  }
+
+  static Future<void> _writeTombstones(FamilyRepository repo, String key, Set<String> shas) =>
+      shas.isEmpty ? repo.deleteSetting(key) : repo.setSetting(key, jsonEncode(shas.toList()));
+
+  static Future<void> clearPhotoTombstone(FamilyRepository repo, String albumId, String? sha) async {
+    final clean = sha?.trim().toLowerCase();
+    if (clean == null || clean.isEmpty) return;
+    final key = _photoTombKey(albumId);
+    final set = await _readTombstones(repo, key);
+    if (set.remove(clean)) await _writeTombstones(repo, key, set);
+  }
+
+  /// Deletes a photo locally, records a local tombstone for shared albums so
+  /// pull-to-refresh never resurrects it, and deletes it from the cloud when
+  /// the user is the album owner and online.
+  static Future<void> deletePhoto({
+    required FamilyRepository repo,
+    required Album? album,
+    required Photo photo,
+  }) async {
+    final childStories = await repo.storiesOnPhoto(photo.id);
+    await repo.deletePhoto(photo.id);
+    if (album == null || !album.isShared) return;
+
+    final photoSha = photo.sha256?.trim().toLowerCase();
+    final photoKey = _photoTombKey(album.id);
+    if (photoSha != null && photoSha.isNotEmpty) {
+      final set = await _readTombstones(repo, photoKey)..add(photoSha);
+      await _writeTombstones(repo, photoKey, set);
+    }
+
+    final storyShas = [
+      for (final s in childStories)
+        if (s.sha256 != null && s.sha256!.trim().isNotEmpty) s.sha256!.trim().toLowerCase(),
+    ];
+    final storyKey = _storyTombKey(album.id);
+    if (storyShas.isNotEmpty) {
+      final set = await _readTombstones(repo, storyKey)..addAll(storyShas);
+      await _writeTombstones(repo, storyKey, set);
+    }
+
+    final token = album.cloudToken;
+    if (album.isOwner && Cloud.configured && token != null && token.isNotEmpty &&
+        photoSha != null && photoSha.isNotEmpty) {
+      try {
+        final state = await Cloud.state(token);
+        final remote = state.photos.where((rp) => rp.sha256.toLowerCase() == photoSha).firstOrNull;
+        if (remote != null) await Cloud.deletePhoto(token, remote.id);
+        final pSet = await _readTombstones(repo, photoKey)..remove(photoSha);
+        await _writeTombstones(repo, photoKey, pSet);
+        if (storyShas.isNotEmpty) {
+          final sSet = await _readTombstones(repo, storyKey)..removeAll(storyShas);
+          await _writeTombstones(repo, storyKey, sSet);
+        }
+      } catch (_) {}
+    }
+  }
+
+  /// Deletes a voice story locally, records a tombstone for shared albums, and
+  /// deletes it on the cloud when owner & online.
+  static Future<void> deleteStory({
+    required FamilyRepository repo,
+    required Album? album,
+    required Story story,
+  }) async {
+    await repo.deleteStory(story.id);
+    if (album == null || !album.isShared) return;
+    final sha = story.sha256?.trim().toLowerCase();
+    if (sha == null || sha.isEmpty) return;
+
+    final storyKey = _storyTombKey(album.id);
+    await _writeTombstones(repo, storyKey, (await _readTombstones(repo, storyKey))..add(sha));
+
+    final token = album.cloudToken;
+    if (album.isOwner && Cloud.configured && token != null && token.isNotEmpty) {
+      try {
+        final state = await Cloud.state(token);
+        final remote = state.stories.where((rs) => rs.sha256.toLowerCase() == sha).firstOrNull;
+        if (remote != null) await Cloud.deleteStory(token, remote.id);
+        final updated = await _readTombstones(repo, storyKey)..remove(sha);
+        await _writeTombstones(repo, storyKey, updated);
+      } catch (_) {}
+    }
+  }
+
   static Future<SyncResult> sync({
-    required Repo repo,
+    required FamilyRepository repo,
     required Album album,
     required String token,
   }) async {
@@ -55,11 +154,20 @@ class Sync {
       side: state.side,
     );
 
+    final tombstones = await _reconcileTombstones(
+      repo: repo,
+      album: album,
+      token: token,
+      state: state,
+    );
+
     final pull = await _pullMissing(
       repo: repo,
       album: album,
       token: token,
       state: state,
+      deletedPhotoShas: tombstones.photos,
+      deletedStoryShas: tombstones.stories,
     );
     final push = await _pushNew(
       repo: repo,
@@ -79,9 +187,70 @@ class Sync {
     );
   }
 
+  /// Retries deferred cloud deletions for owners and prunes tombstones that are
+  /// already absent from remote state.
+  static Future<({Set<String> photos, Set<String> stories})> _reconcileTombstones({
+    required FamilyRepository repo,
+    required Album album,
+    required String token,
+    required CloudState state,
+  }) async {
+    final photoKey = _photoTombKey(album.id);
+    final storyKey = _storyTombKey(album.id);
+    final photoTombs = await _readTombstones(repo, photoKey);
+    final storyTombs = await _readTombstones(repo, storyKey);
+
+    final remotePhotoBySha = {
+      for (final rp in state.photos)
+        if (rp.sha256.isNotEmpty) rp.sha256.toLowerCase(): rp.id,
+    };
+    final remoteStoryBySha = {
+      for (final rs in state.stories)
+        if (rs.sha256.isNotEmpty) rs.sha256.toLowerCase(): rs.id,
+    };
+
+    final skipPhotos = <String>{...photoTombs};
+    final skipStories = <String>{...storyTombs};
+    var photosDirty = false;
+    var storiesDirty = false;
+
+    for (final sha in photoTombs.toList()) {
+      final remoteId = remotePhotoBySha[sha];
+      if (remoteId == null) {
+        photoTombs.remove(sha);
+        photosDirty = true;
+      } else if (state.isOwner) {
+        try {
+          await Cloud.deletePhoto(token, remoteId);
+          photoTombs.remove(sha);
+          photosDirty = true;
+        } catch (_) {}
+      }
+    }
+
+    for (final sha in storyTombs.toList()) {
+      final remoteId = remoteStoryBySha[sha];
+      if (remoteId == null) {
+        storyTombs.remove(sha);
+        storiesDirty = true;
+      } else if (state.isOwner) {
+        try {
+          await Cloud.deleteStory(token, remoteId);
+          storyTombs.remove(sha);
+          storiesDirty = true;
+        } catch (_) {}
+      }
+    }
+
+    if (photosDirty) await _writeTombstones(repo, photoKey, photoTombs);
+    if (storiesDirty) await _writeTombstones(repo, storyKey, storyTombs);
+
+    return (photos: skipPhotos, stories: skipStories);
+  }
+
   /// Convenience helper to push newly added local items without pulling.
   static Future<({int photosSent, int storiesSent})> pushNew({
-    required Repo repo,
+    required FamilyRepository repo,
     required Album album,
     required String token,
   }) async {
@@ -90,10 +259,12 @@ class Sync {
   }
 
   static Future<({int photosGot, int storiesGot})> _pullMissing({
-    required Repo repo,
+    required FamilyRepository repo,
     required Album album,
     required String token,
     required CloudState state,
+    Set<String> deletedPhotoShas = const {},
+    Set<String> deletedStoryShas = const {},
   }) async {
     var photosGot = 0;
     var storiesGot = 0;
@@ -103,6 +274,7 @@ class Sync {
 
     for (final rp in state.photos) {
       if (rp.id.isEmpty || rp.sha256.isEmpty) continue;
+      if (deletedPhotoShas.contains(rp.sha256.toLowerCase())) continue;
       final existing = await repo.photoByHash(album.id, rp.sha256);
       if (existing != null) {
         remotePhotoToLocal[rp.id] = existing.id;
@@ -140,6 +312,7 @@ class Sync {
 
     for (final rs in state.stories) {
       if (rs.id.isEmpty || rs.sha256.isEmpty) continue;
+      if (deletedStoryShas.contains(rs.sha256.toLowerCase())) continue;
       if (await repo.hasStoryHash(album.id, rs.sha256)) continue;
 
       final audioBytes = await Cloud.storyBytes(token, rs.id);
@@ -175,7 +348,7 @@ class Sync {
   }
 
   static Future<({int photosSent, int storiesSent})> _pushNew({
-    required Repo repo,
+    required FamilyRepository repo,
     required Album album,
     required String token,
     required CloudState state,

@@ -5,8 +5,11 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import '../domain/repositories.dart';
 import 'db.dart';
 import 'models.dart';
+
+export '../domain/models.dart' show AlbumCard;
 
 String newId([String prefix = 'x']) {
   final r = Random.secure();
@@ -33,15 +36,7 @@ String formatInviteCode(String raw) {
   return raw.trim().toUpperCase();
 }
 
-class AlbumCard {
-  final Album album;
-  final int photoCount;
-  final int storyCount;
-  final String? coverThumb;
-  const AlbumCard(this.album, this.photoCount, this.storyCount, this.coverThumb);
-}
-
-class Repo {
+class Repo implements FamilyRepository {
   const Repo();
 
   static String? _deviceKey;
@@ -332,6 +327,13 @@ class Repo {
   Future<void> setCaption(String photoId, String caption) async {
     final db = await Db.get();
     await db.update('photos', {'caption': caption}, where: 'id = ?', whereArgs: [photoId]);
+  }
+
+  /// Overrides when a photo was taken. Old family photos often carry no date,
+  /// or a scan date instead of the day the picture was made.
+  Future<void> setTakenAt(String photoId, int? takenAt) async {
+    final db = await Db.get();
+    await db.update('photos', {'taken_at': takenAt}, where: 'id = ?', whereArgs: [photoId]);
   }
 
   /// Deletes the photo and any voice stories attached to it from SQLite and disk.
