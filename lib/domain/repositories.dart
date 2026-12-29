@@ -56,6 +56,7 @@ abstract interface class FamilyRepository {
   Future<void> insertPhoto(Photo p);
   Future<bool> hasPhotoHash(String albumId, String sha);
   Future<void> setCaption(String photoId, String caption);
+  Future<void> setTakenAt(String photoId, int? takenAt);
   Future<void> deletePhoto(String photoId);
 
   Future<List<Story>> storiesInAlbum(String albumId);

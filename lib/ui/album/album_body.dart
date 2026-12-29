@@ -122,6 +122,8 @@ extension _AlbumBody on _AlbumPageState {
                                 color: PaperInk.paper,
                                 onSelected: (v) {
                                   if (v == 'invite') _showInviteSheet();
+                                  if (v == 'members') _openMembers();
+                                  if (v == 'share') _shareAlbum();
                                   if (v == 'export') _export();
                                   if (v == 'import') _receive();
                                   if (v == 'delete') _deleteAlbum();
@@ -131,6 +133,16 @@ extension _AlbumBody on _AlbumPageState {
                                     PopupMenuItem(
                                       value: 'invite',
                                       child: Text(l.t('inviteCodeTitle')),
+                                    ),
+                                  if (album.isShared)
+                                    PopupMenuItem(
+                                      value: 'members',
+                                      child: Text(l.t('members')),
+                                    ),
+                                  if (!album.isShared)
+                                    PopupMenuItem(
+                                      value: 'share',
+                                      child: Text(l.t('shareAlbum')),
                                     ),
                                   PopupMenuItem(
                                     value: 'export',

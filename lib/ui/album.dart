@@ -15,11 +15,13 @@ import '../data/storage.dart';
 import '../data/sync.dart';
 import '../i18n.dart';
 import '../theme.dart';
+import 'members_page.dart';
 import 'photo_page.dart';
 import 'record_sheet.dart';
 import 'widgets.dart';
 
 part 'album/album_body.dart';
+part 'album/share_album.dart';
 part 'album/album_widgets.dart';
 
 

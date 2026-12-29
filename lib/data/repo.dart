@@ -329,6 +329,13 @@ class Repo implements FamilyRepository {
     await db.update('photos', {'caption': caption}, where: 'id = ?', whereArgs: [photoId]);
   }
 
+  /// Overrides when a photo was taken. Old family photos often carry no date,
+  /// or a scan date instead of the day the picture was made.
+  Future<void> setTakenAt(String photoId, int? takenAt) async {
+    final db = await Db.get();
+    await db.update('photos', {'taken_at': takenAt}, where: 'id = ?', whereArgs: [photoId]);
+  }
+
   /// Deletes the photo and any voice stories attached to it from SQLite and disk.
   Future<void> deletePhoto(String photoId) async {
     final db = await Db.get();

@@ -10,6 +10,7 @@ import '../data/models.dart';
 import '../data/sync.dart';
 import '../i18n.dart';
 import '../theme.dart';
+import 'photo/photo_dialogs.dart';
 import 'record_sheet.dart';
 import 'widgets.dart';
 
@@ -236,11 +237,39 @@ class _PhotoSlideState extends State<_PhotoSlide> {
     if (photo == null) return;
     final text = await showDialog<String>(
       context: context,
-      builder: (_) => _CaptionDialog(initialText: photo.caption ?? ''),
+      builder: (_) => PhotoCaptionDialog(initialText: photo.caption ?? ''),
     );
     if (text == null || !mounted) return;
     await AppScope.read(context).repo.setCaption(photo.id, text.trim());
     if (mounted) await _load();
+  }
+
+  /// Old family photos often arrive with no date or a scan date; this sets it.
+  Future<void> _editDate() async {
+    final photo = _photo;
+    if (photo == null) return;
+    final l = LocaleScope.read(context);
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (_) => PhotoDateDialog(initialMs: photo.takenAt),
+    );
+    if (picked == null || !mounted) return;
+    int? ms;
+    if (picked.isNotEmpty) {
+      final parts = picked.split('-');
+      if (parts.length != 3) return;
+      final d = int.tryParse(parts[0]);
+      final mo = int.tryParse(parts[1]);
+      final y = int.tryParse(parts[2]);
+      if (d == null || mo == null || y == null) return;
+      if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 1800 || y > 2200) return;
+      ms = DateTime(y, mo, d).millisecondsSinceEpoch;
+    }
+    await AppScope.read(context).repo.setTakenAt(photo.id, ms);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l.t('dateSaved'))));
+    await _load();
   }
 
   Future<void> _record() async {
@@ -381,12 +410,30 @@ class _PhotoSlideState extends State<_PhotoSlide> {
                   color: PaperInk.inkSoft,
                 ),
               ),
-            Text(
-              _dateLabel(photo, l),
-              style: const TextStyle(
-                fontFamily: Fonts.ui,
-                fontSize: 12,
-                color: PaperInk.inkFaint,
+            InkWell(
+              onTap: _editDate,
+              borderRadius: BorderRadius.circular(3),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _dateLabel(photo, l),
+                      style: const TextStyle(
+                        fontFamily: Fonts.ui,
+                        fontSize: 12,
+                        color: PaperInk.inkFaint,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(
+                      Icons.edit_outlined,
+                      size: 13,
+                      color: PaperInk.inkFaint,
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -449,41 +496,5 @@ class _PhotoSlideState extends State<_PhotoSlide> {
     final d = DateTime.fromMillisecondsSinceEpoch(ms);
     String two(int n) => n.toString().padLeft(2, '0');
     return '${l.t('takenOn')}: ${two(d.day)}/${two(d.month)}/${d.year}';
-  }
-}
-
-class _CaptionDialog extends StatefulWidget {
-  final String initialText;
-  const _CaptionDialog({required this.initialText});
-  @override
-  State<_CaptionDialog> createState() => _CaptionDialogState();
-}
-
-class _CaptionDialogState extends State<_CaptionDialog> {
-  late final TextEditingController _ctrl = TextEditingController(text: widget.initialText);
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = LocaleScope.of(context);
-    return AlertDialog(
-      backgroundColor: PaperInk.paper,
-      title: Text(l.t('photoCaption')),
-      content: TextField(
-        controller: _ctrl,
-        autofocus: true,
-        maxLines: 3,
-        decoration: InputDecoration(hintText: l.t('captionHint')),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.t('cancel'))),
-        TextButton(onPressed: () => Navigator.pop(context, _ctrl.text), child: Text(l.t('save'))),
-      ],
-    );
   }
 }

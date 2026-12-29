@@ -218,6 +218,25 @@ class InMemoryFamilyRepository implements FamilyRepository {
   }
 
   @override
+  Future<void> setTakenAt(String photoId, int? takenAt) async {
+    final cur = _photos[photoId];
+    if (cur == null) return;
+    _photos[photoId] = Photo(
+      id: cur.id,
+      albumId: cur.albumId,
+      relPath: cur.relPath,
+      thumbRelPath: cur.thumbRelPath,
+      width: cur.width,
+      height: cur.height,
+      caption: cur.caption,
+      addedBy: cur.addedBy,
+      createdAt: cur.createdAt,
+      takenAt: takenAt,
+      sha256: cur.sha256,
+    );
+  }
+
+  @override
   Future<void> deletePhoto(String photoId) async {
     _photos.remove(photoId);
     _stories.removeWhere((_, s) => s.photoId == photoId);
