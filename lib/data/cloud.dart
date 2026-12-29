@@ -36,6 +36,12 @@ class Cloud {
     return raw.endsWith('/') ? raw.substring(0, raw.length - 1) : raw;
   }
 
+  /// Active base URL currently used for cloud requests (empty if unconfigured).
+  static String get activeBaseUrl => _baseUrl;
+
+  /// True when a valid HTTPS URL was baked in via `--dart-define=HIKAYAT_API_URL`.
+  static bool get hasBuildTimeUrl => isValidHttpsUrl(_apiUrl);
+
   /// True when an HTTPS API gateway URL is configured (build-time or runtime).
   static bool get configured {
     final override = debugBaseUrlOverride;
@@ -51,6 +57,33 @@ class Cloud {
     }
     if (_apiUrl.trim().isEmpty) return false;
     return isValidHttpsUrl(_apiUrl);
+  }
+
+  /// Calls `GET /health` against [urlOverride] (or the active configured URL)
+  /// to verify the Cloudflare Worker is live and reachable before saving.
+  static Future<bool> checkHealth([String? urlOverride]) async {
+    final raw = (urlOverride ?? _baseUrl).trim();
+    if (raw.isEmpty) return false;
+    final allowHttp = debugBaseUrlOverride != null;
+    final parsed = Uri.tryParse(raw);
+    if (parsed == null || parsed.host.isEmpty) return false;
+    if (parsed.scheme != 'https' && !(allowHttp && parsed.scheme == 'http')) {
+      return false;
+    }
+    final clean = raw.endsWith('/') ? raw.substring(0, raw.length - 1) : raw;
+    try {
+      final res = await _send(
+        method: 'GET',
+        uri: Uri.parse('$clean/health'),
+        timeout: const Duration(seconds: 8),
+        retryable: false,
+      );
+      if (res.status != 200) return false;
+      final data = _decodeJsonResponse(res.status, res.body);
+      return data['ok'] == true;
+    } catch (_) {
+      return false;
+    }
   }
 
   static Uri _endpoint(String path) {

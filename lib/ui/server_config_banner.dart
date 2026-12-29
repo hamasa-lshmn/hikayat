@@ -19,12 +19,37 @@ class ServerConfigBanner extends StatefulWidget {
 class _ServerConfigBannerState extends State<ServerConfigBanner> {
   final _urlCtrl = TextEditingController(text: Cloud.runtimeBaseUrl ?? '');
   bool _expanded = false;
-  String? _err;
+  bool _testing = false;
+  String? _statusMsg;
+  bool _statusOk = false;
 
   @override
   void dispose() {
     _urlCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _test() async {
+    final l = LocaleScope.read(context);
+    final raw = _urlCtrl.text.trim();
+    if (!Cloud.isValidHttpsUrl(raw)) {
+      setState(() {
+        _statusOk = false;
+        _statusMsg = l.t('invalidHttpsUrl');
+      });
+      return;
+    }
+    setState(() {
+      _testing = true;
+      _statusMsg = null;
+    });
+    final ok = await Cloud.checkHealth(raw);
+    if (!mounted) return;
+    setState(() {
+      _testing = false;
+      _statusOk = ok;
+      _statusMsg = ok ? l.t('serverReachable') : l.t('serverUnreachable');
+    });
   }
 
   Future<void> _save() async {
@@ -33,14 +58,13 @@ class _ServerConfigBannerState extends State<ServerConfigBanner> {
     if (!mounted) return;
     if (!ok) {
       setState(() {
-        _err = l.ar
-            ? 'اكتب رابط HTTPS صحيح (مثال: https://hikayat-api.workers.dev)'
-            : 'Enter a valid HTTPS URL (e.g. https://hikayat-api.workers.dev)';
+        _statusOk = false;
+        _statusMsg = l.t('invalidHttpsUrl');
       });
       return;
     }
     setState(() {
-      _err = null;
+      _statusMsg = null;
       _expanded = false;
     });
     widget.onConfigured();
@@ -117,31 +141,46 @@ class _ServerConfigBannerState extends State<ServerConfigBanner> {
                 ),
               ),
             ),
-            if (_err != null) ...[
+            if (_statusMsg != null) ...[
               const SizedBox(height: 6),
               Text(
-                _err!,
-                style: const TextStyle(
+                _statusMsg!,
+                style: TextStyle(
                   fontFamily: Fonts.ui,
                   fontSize: 12,
-                  color: PaperInk.redPen,
+                  color: _statusOk ? PaperInk.stampBlue : PaperInk.redPen,
                 ),
               ),
             ],
             const SizedBox(height: 10),
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: OutlinedButton(
-                onPressed: _save,
-                child: Text(
-                  l.ar ? 'حفظ وتفعيل' : 'Save & enable',
-                  style: const TextStyle(
-                    fontFamily: Fonts.ui,
-                    fontSize: 12.5,
-                    color: PaperInk.ink,
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              alignment: WrapAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: _testing ? null : _test,
+                  child: Text(
+                    _testing ? l.t('testingConnection') : l.t('testConnection'),
+                    style: const TextStyle(
+                      fontFamily: Fonts.ui,
+                      fontSize: 12.5,
+                      color: PaperInk.stampBlue,
+                    ),
                   ),
                 ),
-              ),
+                OutlinedButton(
+                  onPressed: _testing ? null : _save,
+                  child: Text(
+                    l.ar ? 'حفظ وتفعيل' : 'Save & enable',
+                    style: const TextStyle(
+                      fontFamily: Fonts.ui,
+                      fontSize: 12.5,
+                      color: PaperInk.ink,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ],

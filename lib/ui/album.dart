@@ -121,9 +121,92 @@ class _AlbumPageState extends State<AlbumPage> {
     final l = LocaleScope.read(context);
     final album = _album;
     if (album == null || _busy) return;
+
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: PaperInk.paper,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l.t('addPhotoSourceTitle'),
+                style: const TextStyle(
+                  fontFamily: Fonts.ruqaa,
+                  fontSize: 22,
+                  color: PaperInk.ink,
+                ),
+              ),
+              const SizedBox(height: 10),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.photo_camera_outlined,
+                    color: PaperInk.redPen),
+                title: Text(
+                  l.t('takePhoto'),
+                  style: const TextStyle(
+                    fontFamily: Fonts.ui,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: PaperInk.ink,
+                  ),
+                ),
+                subtitle: Text(
+                  l.t('takePhotoHint'),
+                  style: const TextStyle(
+                    fontFamily: Fonts.ui,
+                    fontSize: 12.5,
+                    color: PaperInk.inkSoft,
+                  ),
+                ),
+                onTap: () => Navigator.pop(ctx, ImageSource.camera),
+              ),
+              const Divider(height: 8),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.photo_library_outlined,
+                    color: PaperInk.stampBlue),
+                title: Text(
+                  l.t('chooseFromGallery'),
+                  style: const TextStyle(
+                    fontFamily: Fonts.ui,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: PaperInk.ink,
+                  ),
+                ),
+                subtitle: Text(
+                  l.t('chooseFromGalleryHint'),
+                  style: const TextStyle(
+                    fontFamily: Fonts.ui,
+                    fontSize: 12.5,
+                    color: PaperInk.inkSoft,
+                  ),
+                ),
+                onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+
     setState(() => _busy = true);
     try {
-      final picked = await ImagePicker().pickMultiImage(imageQuality: null);
+      final List<XFile> picked;
+      if (source == ImageSource.camera) {
+        final shot = await ImagePicker().pickImage(
+          source: ImageSource.camera,
+          imageQuality: null,
+        );
+        picked = shot == null ? const [] : [shot];
+      } else {
+        picked = await ImagePicker().pickMultiImage(imageQuality: null);
+      }
       if (picked.isEmpty || !mounted) return;
       final state = AppScope.read(context);
       var added = 0;
@@ -134,6 +217,7 @@ class _AlbumPageState extends State<AlbumPage> {
           myName: state.myName,
         );
         if (photo == null) continue;
+        await Sync.clearPhotoTombstone(state.repo, album.id, photo.sha256);
         await state.repo.insertPhoto(photo);
         added++;
       }
@@ -146,6 +230,12 @@ class _AlbumPageState extends State<AlbumPage> {
       if (added > 0) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l.photosAddedLabel(added))),
+        );
+      }
+    } catch (_) {
+      if (mounted && source == ImageSource.camera) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l.t('cameraFailed'))),
         );
       }
     } finally {

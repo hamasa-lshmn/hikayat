@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app.dart';
+import '../data/cloud.dart';
 import '../i18n.dart';
 import '../theme.dart';
 import 'widgets.dart';
@@ -29,16 +30,22 @@ class AboutPage extends StatefulWidget {
 
 class _AboutPageState extends State<AboutPage> {
   late final TextEditingController _name;
+  late final TextEditingController _serverUrl;
+  bool _testingServer = false;
+  String? _serverStatus;
+  bool _serverStatusOk = false;
 
   @override
   void initState() {
     super.initState();
     _name = TextEditingController(text: AppScope.read(context).myName ?? '');
+    _serverUrl = TextEditingController(text: Cloud.runtimeBaseUrl ?? '');
   }
 
   @override
   void dispose() {
     _name.dispose();
+    _serverUrl.dispose();
     super.dispose();
   }
 
@@ -53,17 +60,78 @@ class _AboutPageState extends State<AboutPage> {
         .showSnackBar(SnackBar(content: Text(l.t('done'))));
   }
 
+  Future<void> _testServer() async {
+    final l = LocaleScope.read(context);
+    final raw = _serverUrl.text.trim().isNotEmpty
+        ? _serverUrl.text.trim()
+        : Cloud.activeBaseUrl;
+    if (raw.isEmpty || !Cloud.isValidHttpsUrl(raw)) {
+      setState(() {
+        _serverStatusOk = false;
+        _serverStatus = l.t('invalidHttpsUrl');
+      });
+      return;
+    }
+    setState(() {
+      _testingServer = true;
+      _serverStatus = null;
+    });
+    final ok = await Cloud.checkHealth(raw);
+    if (!mounted) return;
+    setState(() {
+      _testingServer = false;
+      _serverStatusOk = ok;
+      _serverStatus = ok ? l.t('serverReachable') : l.t('serverUnreachable');
+    });
+  }
+
+  Future<void> _saveServer() async {
+    final l = LocaleScope.read(context);
+    final state = AppScope.read(context);
+    final ok = await state.setApiUrl(_serverUrl.text);
+    if (!mounted) return;
+    if (!ok) {
+      setState(() {
+        _serverStatusOk = false;
+        _serverStatus = l.t('invalidHttpsUrl');
+      });
+      return;
+    }
+    setState(() {
+      _serverStatus = null;
+    });
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l.t('done'))));
+  }
+
+  Future<void> _clearServer() async {
+    final l = LocaleScope.read(context);
+    final state = AppScope.read(context);
+    _serverUrl.clear();
+    await state.setApiUrl('');
+    if (!mounted) return;
+    setState(() {
+      _serverStatus = null;
+    });
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l.t('done'))));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = LocaleScope.of(context);
     final state = AppScope.of(context);
+    final configured = Cloud.configured;
+    final hasRuntime = (Cloud.runtimeBaseUrl ?? '').trim().isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(title: Text(l.t('about'))),
       body: Paper(
-        child: ListView(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(22, 18, 22, 30),
-          children: [
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
             Text(
               l.t('appName'),
               style: const TextStyle(
@@ -133,6 +201,115 @@ class _AboutPageState extends State<AboutPage> {
               ],
             ),
             const Divider(height: 34),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.t('familyServer'),
+                    style: const TextStyle(
+                      fontFamily: Fonts.ui,
+                      fontSize: 12.5,
+                      color: PaperInk.inkFaint,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: PaperInk.paperDeep,
+                    border: Border.all(color: PaperInk.paperEdge),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    configured
+                        ? l.t('familyServerConnected')
+                        : l.t('familyServerOffline'),
+                    style: TextStyle(
+                      fontFamily: Fonts.ui,
+                      fontSize: 11,
+                      color: configured ? PaperInk.stampBlue : PaperInk.inkSoft,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              l.t('familyServerHint'),
+              style: const TextStyle(
+                fontFamily: Fonts.ui,
+                fontSize: 12.5,
+                height: 1.65,
+                color: PaperInk.inkSoft,
+              ),
+            ),
+            if (!hasRuntime && Cloud.hasBuildTimeUrl) ...[
+              const SizedBox(height: 6),
+              Text(
+                '${l.t('familyServerBuiltIn')}: ${Cloud.activeBaseUrl}',
+                style: const TextStyle(
+                  fontFamily: Fonts.ui,
+                  fontSize: 12,
+                  color: PaperInk.stampBlue,
+                ),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: TextField(
+                controller: _serverUrl,
+                keyboardType: TextInputType.url,
+                textInputAction: TextInputAction.done,
+                style: const TextStyle(fontFamily: Fonts.ui, fontSize: 13.5),
+                decoration: const InputDecoration(
+                  hintText: 'https://hikayat-api.your-account.workers.dev',
+                  border: UnderlineInputBorder(),
+                ),
+                onSubmitted: (_) => _saveServer(),
+              ),
+            ),
+            if (_serverStatus != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                _serverStatus!,
+                style: TextStyle(
+                  fontFamily: Fonts.ui,
+                  fontSize: 12,
+                  color: _serverStatusOk ? PaperInk.stampBlue : PaperInk.redPen,
+                ),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              alignment: WrapAlignment.end,
+              children: [
+                if (hasRuntime)
+                  TextButton(
+                    onPressed: _testingServer ? null : _clearServer,
+                    child: Text(
+                      l.t('clearServer'),
+                      style: const TextStyle(color: PaperInk.redPen),
+                    ),
+                  ),
+                TextButton(
+                  onPressed: _testingServer ? null : _testServer,
+                  child: Text(
+                    _testingServer
+                        ? l.t('testingConnection')
+                        : l.t('testConnection'),
+                    style: const TextStyle(color: PaperInk.stampBlue),
+                  ),
+                ),
+                TextButton(
+                  onPressed: _testingServer ? null : _saveServer,
+                  child: Text(l.t('save')),
+                ),
+              ],
+            ),
+            const Divider(height: 34),
             Text(
               l.t('members'),
               style: const TextStyle(
@@ -173,7 +350,8 @@ class _AboutPageState extends State<AboutPage> {
                 applicationVersion: kAppVersion,
               ),
             ),
-          ],
+            ],
+          ),
         ),
       ),
     );

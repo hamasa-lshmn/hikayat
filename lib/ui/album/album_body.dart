@@ -219,9 +219,11 @@ extension _AlbumBody on _AlbumPageState {
                                     story: s,
                                     deleteLabel: l.t('delete'),
                                     onDelete: () async {
-                                      await AppScope.read(context)
-                                          .repo
-                                          .deleteStory(s.id);
+                                      await Sync.deleteStory(
+                                        repo: AppScope.read(context).repo,
+                                        album: album,
+                                        story: s,
+                                      );
                                       if (mounted) {
                                         await _load(triggerSync: false);
                                       }
@@ -296,8 +298,12 @@ extension _AlbumBody on _AlbumPageState {
                                   onTap: () async {
                                     await Navigator.of(context).push(
                                       MaterialPageRoute(
-                                        builder: (_) =>
-                                            PhotoPage(photoId: p.id),
+                                        builder: (_) => PhotoPage(
+                                          photoId: p.id,
+                                          photoIds: _photos
+                                              .map((e) => e.id)
+                                              .toList(),
+                                        ),
                                       ),
                                     );
                                     if (mounted) {
